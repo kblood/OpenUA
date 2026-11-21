@@ -131,12 +131,17 @@ miss₀). This fires on exactly 1 of 26 CoK frames (TITLE block 1) and leaves
 full-bleed art untouched. Synthetic coverage: `packages/engine/test/dax-deroll.test.ts`.
 
 ### 4b. 8×8 dungeon-tile strips — VERIFIED (rendered), header partly assumed
-`8X8Dn.DAX` blocks have header `{height=8, width_div8=1, ...}` but the payload is a
-tall **vertical strip of stacked 8×8 tiles laid out 16 px wide** (two tiles per
-row), not a single 8×8 image. Payload length is always `8*k + 1` bytes (one
-leading/extra byte), so: `width = 16`, `height = (raw_size-8) // 8`. Rendered
-output is coherent dungeon wall / door art, so the 16-px-wide layout is correct;
-the exact meaning of the `+1` byte and the per-tile grouping is **assumed**.
+`8X8Dn.DAX` blocks represent dungeon art as 8×8 tiles. The older strip description
+below is an alternate view of their pixel payload; its `8k+1` size rule follows from
+the standard 17-byte header and tile data size, and is not a separate header/layout.
+
+**Retail check (PoR `8X8D1`-`8X8D8`, 2026-11-16):** for 44 of 45 blocks, the
+17-byte standard-frame equation `raw_size == 17 + item_count*32` holds exactly.
+Each item decodes to 8×8 chunky 4-bpp pixel indices, high nibble first. The prior
+16-pixel-wide/two-tiles-per-row presentation remains a candidate arrangement for
+these PoR banks; tile order has not been checked against a PoR screen. See
+[`por-8x8d-blocks.md`](por-8x8d-blocks.md) for checks and limitations. `8X8D1`
+block 201 has a non-8×8 header and remains unsupported.
 
 ### 4c. Complex / transparent frames — UNSOLVED
 Most `PIC*.DAX` and `SPRIT*.DAX` blocks (and some `WALLDEF*`) use a different,

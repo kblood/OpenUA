@@ -1,4 +1,5 @@
 # Built-in item name-word list
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 An item's **name is not text in `ITEM.DAT`.** Each 18-byte template
 ([item-table](item-table.md)) stores three **name-word indices** at bytes

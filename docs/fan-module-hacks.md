@@ -1,4 +1,5 @@
 # Fan modules and "hacks" — what the port supports
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 Investigated 2026-07-13 against `http://frua.rosedragon.org/` (see
 [[frua-fan-module-test-corpus]]; the archive is **HTTP only**). The searchable

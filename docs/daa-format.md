@@ -234,6 +234,10 @@ embedded palette, which is identical to the standard IBM EGA 16-color table):
 | CoK | `8X8D1.DAA` | 4 (16-color strip, no palette header) | Shared EGA-16 |
 | DoK | `8x8d1.daa` | 5 (standard frame with embedded 32-color palette) | Per-block Amiga 12-bit |
 
+**Not applicable to PoR DAX blocks.** The 9-byte header and 4-plane packing above do not
+match PoR `8X8D1.DAX` block 1 (N = 70). It would need 2249 bytes, and the block is 2257.
+The DAX standard-frame equation fits instead. See [`por-8x8d-blocks.md`](por-8x8d-blocks.md).
+
 DoK `8x8d1.daa` uses the standard §3/§4 frame format (h=8, w_div8=N_tiles, full
 73-byte header with embedded palette) and is handled by the existing
 `parse_frame_header` path. CoK uses the special 4-plane strip format above.

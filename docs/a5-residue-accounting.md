@@ -1,4 +1,5 @@
 # A5 scalar residue — coverage accounting and the demand-driven policy
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 Status as of 2026-07-24 (#67 closed, commit 3bd348d8; #68 before it). This
 documents where every byte of the Mac DATA image's scalar residue stands for the

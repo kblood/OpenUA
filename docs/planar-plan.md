@@ -1,4 +1,5 @@
 # Native planar rendering plan (ADR-0016)
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 > **STATUS 2026-07-26 — DONE AND SHIPPING; this file is now a working log, not a
 > plan.** The draw-time plane path is the default on `CPU68K=68000` and ships in

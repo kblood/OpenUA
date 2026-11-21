@@ -1,4 +1,5 @@
 # CODE 17 — character generation / training (task #101) worklist
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 CODE 17 holds **two big interactive screens** plus a set of helper leaves. The
 *pick* spine of CREATE is already faithful; the *finalize / name / review /

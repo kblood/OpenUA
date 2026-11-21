@@ -1,4 +1,5 @@
 # lXXXX ↔ JT-export alias map
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 Auto-generated from `data/work/disasm/CODE_*.s` (every `entry_jtNNN:` immediately
 followed by an `LXXXX:` is that JT export's local address).

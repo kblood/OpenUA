@@ -1,4 +1,5 @@
 # Dialog / render / input stack audit (2026-06-27)
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 Goal: find the *code-level* gaps (true stubs, stand-ins, deferred commits)
 behind the in-game-dialog breakage the user keeps hitting — so we fix at the
