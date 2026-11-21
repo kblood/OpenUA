@@ -1,4 +1,5 @@
 # Pool of Radiance: one overlay group in a RAM dump, and what its far calls reach
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: MEMORY-MAP-PROBE-ONLY. `playable: false`.** The probe reads one RAM dump and the
 pinned retail files, read-only. Every result below is "these bytes are present in memory". Nothing

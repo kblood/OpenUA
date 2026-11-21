@@ -1,4 +1,5 @@
 # PoR far-call census toward START stub 6 (WALLDEF wrapper)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: bounded static diagnostic. `playable: false`. No executed GEO load, block,
 area, or campaign mapping is established.** The probe checks decoded calls in

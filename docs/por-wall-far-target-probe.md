@@ -1,4 +1,5 @@
 # Pool of Radiance: resolving the owner closure's far targets through overlay evidence
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`.** Answer: **conditional on a sibling-consensus delta; the owner's own delta is not measured.** The probe resolves all three raw far targets under the consensus delta `0x1866`. The owner group is absent from both RAM dumps, so that delta is not measured for the owner. For the `0x0428:0x002A` target, a byte-level stub-run check singles out `0x1866` among the sweep alternatives. The two `0x0464` targets are not singled out by bytes. Nothing here establishes reachability, execution, the owner's caller, or WALLDEF ownership.
 

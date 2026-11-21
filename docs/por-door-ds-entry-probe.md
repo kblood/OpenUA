@@ -1,4 +1,5 @@
 # Pool of Radiance: DS of the INT 3Fh dispatcher's `callf [0x43F0]` (static, observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`. The trigger is NOT established.**
 Tool: [`tools/por_door_ds_entry_probe.py`](../tools/por_door_ds_entry_probe.py). Tests:

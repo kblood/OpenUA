@@ -1,4 +1,5 @@
 # Pool of Radiance: the far module targets 0x0AF8:0x023F and 0x0AF8:0x0254 (static, conditional)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`. `executed: not_established`.** Answer: **the two targets are identified by bytes, conditional on the module base and the live module segment, and their wrappers and the wall-helper call shapes are consistent with an allocate/release pair.** Nothing here shows that either target runs, what DS holds, or that the F table is initialised at run time.
 

@@ -1,4 +1,5 @@
 # Pool of Radiance: caller stack frames at the loader call sites (observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: stack-accounting-consistent-at-all-walked-sites. `playable: false`. `geo_output: not_established`. `plane2_binding: not claimed`.**
 

@@ -1,4 +1,5 @@
 # Pool of Radiance: entry-call census with jump and indirect edges (static, observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: `static-probe-only`. `playable: false`. `mappings: []`. `binding_established: false`.**
 **Verdict: the census now counts direct jumps and indirect transfers as well as E8 calls. It finds no

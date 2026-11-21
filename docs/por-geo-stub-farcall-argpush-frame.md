@@ -1,4 +1,5 @@
 # Pool of Radiance: caller frames at the nine argument-push-shape sites (0085:005C)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: frame-requirement-only. `playable: false`, `established: false`, `mappings: []`. Shape-frame comparison, not a loader, runtime, or GEO binding.**
 

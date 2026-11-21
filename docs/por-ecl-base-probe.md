@@ -1,4 +1,5 @@
 # Pool of Radiance ECL base probe: the fetch arithmetic is pinned; the buffer origin is not
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: static probe. `playable: false`. No base promoted.** Tool:
 `tools/por_ecl_base_probe.py`. Tests: `tests/test_por_ecl_base_probe.py`. Source:

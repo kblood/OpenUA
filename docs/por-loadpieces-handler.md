@@ -1,4 +1,5 @@
 # Pool of Radiance GAME.OVR 0x37 handler, dispatch and parser: what the bytes establish
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`.** `tools/por_loadpieces_handler.py` reads the
 user-supplied retail `GAME.OVR` read-only and reports what those bytes establish about three

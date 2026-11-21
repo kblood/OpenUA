@@ -1,4 +1,5 @@
 # PoR ECL 0x21 operand-helper dump chain
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: memory-byte chain cross-check only. `playable: false`.** This probe follows the `002B:0025`
 far call in the PoR opcode-0x21 handler through the bytes in two existing RAM dumps. It also

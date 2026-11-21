@@ -1,4 +1,5 @@
 # Pool of Radiance: indirect calls into stub 1 of group 0x166CB (static, observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`. The trigger is NOT established.**
 Tool: [`tools/por_door_indirect_probe.py`](../tools/por_door_indirect_probe.py). Tests:

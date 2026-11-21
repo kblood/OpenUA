@@ -274,6 +274,12 @@ def main(argv=None):
                     help="optional JSON report; must resolve under data/work")
     args = ap.parse_args(argv)
 
+    if not args.root.resolve().is_dir():
+        print(f"error: capture folder not found: {args.root} (data/work is "
+              "git-ignored scratch; pass --root to a folder holding "
+              "run-ctl/ and run-cand/)", file=sys.stderr)
+        return 2
+
     try:
         parsed, results = run_checks(args.root.resolve())
         if args.report is not None:

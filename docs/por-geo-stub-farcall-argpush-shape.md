@@ -1,4 +1,5 @@
 # Pool of Radiance: argument-push shape of the strong residue-compatible far calls
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`, `established: false`, `mappings: []`. Shape comparison only.**
 

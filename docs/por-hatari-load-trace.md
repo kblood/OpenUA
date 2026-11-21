@@ -1,4 +1,5 @@
 # PoR Hatari GEMDOS load-trace checker
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 `tools/por_hatari_load_trace.py` checks a Hatari verbose GEMDOS log against a DSN
 folder and reports, for each `GEO###.DAT` the trace opens from that folder,

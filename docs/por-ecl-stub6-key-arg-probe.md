@@ -1,4 +1,5 @@
 # PoR stub-6 route: argument chain into GAME.OVR `0x2F6FF` (static, observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: `playable: false`. `execution_established: false`. The archive selector and the requested id are not established by this route.**
 

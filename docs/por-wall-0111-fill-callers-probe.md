@@ -1,4 +1,5 @@
 # Pool of Radiance: the fill 0x0AF8:0x16A8 and the two START callers of 0x023F / 0x0254 (static)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`. `executed: not_established`.** Answer, by bytes under the module mapping of [por-wall-0111-module-target-probe.md](por-wall-0111-module-target-probe.md):
 

@@ -1,4 +1,5 @@
 # Pool of Radiance ECL decoder (slice 3): status and evidence
+> **Note (2026-11-19):** some `data/work/` paths cited below are absent from this checkout. Folders listed in [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md) were deleted as scratch. Mac-release inputs (resource forks, `disasm/`, `gamedata`, `mac12`) belong to the upstream author's Mac workflow and were never present in this checkout — see docs/mac-release.md. Findings stand.
 
 **Status: decode only. `playable: false`.** `tools/por_ecl.py` reads one ECL block
 from an explicit PoR DAX, validates the container, decompresses the block, checks

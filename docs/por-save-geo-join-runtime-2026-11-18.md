@@ -1,4 +1,5 @@
 # PoR SAVGAMA one-area design: bounded runtime check (2026-11-18)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: partial. Area-2 load, OpenUA entry coordinates, one blocked northward step and one successful west-facing step observed; DOS parity NOT established.**
 `playable: false`. `runtime_binding_claimed: false`. The DOS save-to-area and block-to-area join,

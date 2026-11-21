@@ -1,4 +1,5 @@
 # Pool of Radiance START.EXE INT 3Fh install-site locator
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`.** `tools/por_int3f_handler.py` reads the
 user-supplied retail `START.EXE` and `GAME.OVR` read-only and locates the code that installs the

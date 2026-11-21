@@ -1,4 +1,5 @@
 # PoR GEO selector: formatter, fill arguments and filename dataflow (static)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: `playable: false`. The formatter's behaviour is established from bytes. The formatted digit reaches the composed open path by static dataflow, conditional on the module, loader and wrapper identities. The prefix piece `DS:[0x547C]`, the runtime selector values and any block/area mapping are not established.**
 

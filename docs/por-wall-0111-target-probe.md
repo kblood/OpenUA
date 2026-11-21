@@ -1,4 +1,5 @@
 # Pool of Radiance: identity and bounded body of the far target 0x0464:0x0111 (called from GAME.OVR 0x32270)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`.** Answer: **the callee is located uniquely at START.EXE `0x478A` in both RAM dumps, conditional on the caller group's own measured delta (`0x1866`) applying to the callee's segment word.** The body is decoded inside a bounded walk. Its ES:DI-origin facts are linear-order facts, not control flow. Nothing here establishes that the callee runs, what its arguments are at run time, or that its writes reach the F table.
 

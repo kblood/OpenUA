@@ -1,4 +1,5 @@
 # Pool of Radiance inline-string (0x80) census: status and evidence
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: census only. `playable: false`.** `tools/por_ecl_strings.py` walks every
 retail ECL1-8 TOC block with the existing decoder (`tools/por_ecl.py`) and records

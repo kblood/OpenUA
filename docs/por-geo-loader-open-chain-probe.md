@@ -1,4 +1,5 @@
 # Pool of Radiance DAX open chain: byte census and memory presence (static, observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: `playable: false`. The archive, the requested block and the GEO archive digit are not established.** The open ABI and the DS-table selector chain are byte-consistent. The filename that reaches DOS is not resolved.
 

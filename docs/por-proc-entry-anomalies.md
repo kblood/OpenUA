@@ -1,4 +1,5 @@
 # Pool of Radiance: proc-entry anomalies in the VROOMM stub groups
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`. No consistent origin is proved. Five well-formed stub slots
 have no prologue at `fileofs + proc`, and no tested relation explains them all.**

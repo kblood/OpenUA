@@ -1,4 +1,5 @@
 # Pool of Radiance: ECL 0x21 far call `0x1A27` vs. START stub 7, against the RAM dumps
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: MEMORY-BYTE-CROSS-CHECK-ONLY. `playable: false`.** `tools/por_ecl_21_stub7_dump_probe.py` is a
 read-only probe. It re-checks the far call at `GAME.OVR:0x1A27` (raw `03D5:0043`, the seg word fixup-listed

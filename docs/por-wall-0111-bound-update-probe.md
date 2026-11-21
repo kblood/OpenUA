@@ -1,4 +1,5 @@
 # PoR wall 0111: bound-update probe (module routines 0x0AF8:0x0432, 0x03D3, 0x0491)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 Status: **STATIC-PROBE-ONLY**. `playable: false`. `executed: not_established`.
 

@@ -1,4 +1,5 @@
 # Pool of Radiance: START.EXE DOS open/read sites, entry walk and caller census (observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: `static-probe-only`. `playable: false`. `mappings: []`. `binding_established: false`.**
 **Verdict: bounded. The open and the four reads are located by decode. Their use for an 8X8D archive is not established.**

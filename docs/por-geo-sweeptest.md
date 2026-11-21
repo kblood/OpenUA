@@ -1,4 +1,5 @@
 # FRUA_GEO_SWEEPTEST — all-GEO load sweep (TEST-ONLY)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: opt-in test harness. Nothing here is a conversion, and nothing here
 shows gameplay.** It is compiled only with `-DFRUA_GEO_SWEEPTEST` and needs

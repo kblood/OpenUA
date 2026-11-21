@@ -1,4 +1,5 @@
 # Pool of Radiance: who calls the plane-3 door routines (static, observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-PROBE-ONLY. `playable: false`. No door rule is proven.**
 Tool: [`tools/por_door_caller_probe.py`](../tools/por_door_caller_probe.py). Tests:

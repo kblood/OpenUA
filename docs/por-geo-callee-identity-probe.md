@@ -1,4 +1,5 @@
 # Pool of Radiance: callee identity of the far call 03D5:0034
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: observe-only. `playable: false`. `consumer_established: false`. `mappings: []`.**
 

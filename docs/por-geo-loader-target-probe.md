@@ -1,4 +1,5 @@
 # Pool of Radiance: the loader target 0x0802:0x0716 (observe-only)
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: target identity is conditional; caller-frame accounting is consistent at six walked sites and unknown at four.**
 `playable: false`. `geo_output: not_established`. `plane2_binding: not claimed`.

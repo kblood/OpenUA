@@ -1,4 +1,5 @@
 # Pool of Radiance: bounded census of DS table-region accesses for GAME.OVR 0x32392
+> **Note (2026-11-19):** the raw evidence folders cited below under `data/work/` were pruned; see [data-work-pruned-2026-11-19.md](data-work-pruned-2026-11-19.md). Findings stand; regenerate the raw output with the named tool if needed.
 
 **Status: STATIC-CENSUS-ONLY. `playable: false`. `mappings: []`. `events_emitted: 0`.**
 
