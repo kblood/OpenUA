@@ -1,0 +1,257 @@
+{
+  "schema": "openua.gfx-build-module-config",
+  "schema_version": 1,
+  "description": "P10 config for tools/gfx_build_module.py: per-area wall, backdrop and set choices for one PoR module build. Paths are repo-relative (data/ is git-ignored). Labels: MEAS = measured in the recorded run named in the note; ASSUME / HYPOTHESIS = not checked in DOS.",
+  "walls": {
+    "ref": "data/work/por-openua-areatest-20261117a/8X8DB.ctl",
+    "ref_dc": "data/work/por-openua-areatest-20261117a/8X8DC.ctl",
+    "ref_set": 5,
+    "bearing": "region0"
+  },
+  "areas": {
+    "1": {
+      "block": 1,
+      "group_blocks": [
+        1,
+        3,
+        5
+      ],
+      "group_records": null,
+      "mode": "cropped",
+      "swap": [],
+      "sky_ega": 15,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "render winner 1/3/5 (docs/gfx-p5-wall-gaps.md). Mode full per the P10 brief; the DOS-observed build was CROPPED (data/work/gfx-a3h/area1/cropped-r0, DOS 98.30%). White sky EGA 15 (MEAS: data/work/gfx-a4-T14i/area1/BACK.TLB). ORCHESTRATOR 2026-11-27: mode set to cropped because that is what was measured in DOS (area 1 98.30/98.35/95.07, area 4 100/96.67/100); full-size is predicted higher but unmeasured for these two areas.",
+      "design": {
+        "block": 18,
+        "start": [
+          7,
+          4,
+          4
+        ],
+        "note": "P11: design block 18 (POR1B18, T14h/T14i start 7,4 S); written as GEO005 (frua area = max(area,5))."
+      }
+    },
+    "2": {
+      "block": 2,
+      "group_blocks": [
+        2,
+        4,
+        1
+      ],
+      "group_records": null,
+      "mode": "cropped",
+      "swap": [
+        [
+          11,
+          14
+        ]
+      ],
+      "sky_ega": 11,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "render winner 2/4/1. Cropped with swap 11:14 (DOS 98.99%, gfx-a3h/area2/cropped-r0). The full-size area 2 build hung DOS (gfx-p5 section 4), so mode stays cropped.",
+      "design": {
+        "block": 20,
+        "start": [
+          15,
+          4,
+          6
+        ],
+        "note": "P11: design block 20 (POR2B20); start 15,4 W (T15d final, DOS-observed). Picture variant is separate (pictures step)."
+      }
+    },
+    "3": {
+      "block": 1,
+      "group_blocks": [
+        1,
+        3,
+        5
+      ],
+      "group_records": null,
+      "mode": "full",
+      "swap": [],
+      "sky_ega": 11,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "full-size, DOS-observed (T14.20: 3 cells); recorded build data/work/gfx-a3h/area3/full-r0.",
+      "design": {
+        "block": 14,
+        "start": [
+          3,
+          6,
+          4
+        ],
+        "note": "P11: design block 14 (POR3B14, T14j start 3,6 S; the T14j design-a5 GEO005 is the byte-equality reference)."
+      }
+    },
+    "4": {
+      "block": 1,
+      "group_blocks": [
+        1,
+        5,
+        9
+      ],
+      "group_records": null,
+      "mode": "cropped",
+      "swap": [],
+      "sky_ega": 11,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "render winner 1/5/9. Mode full per the P10 brief; the DOS-observed build was CROPPED (data/work/gfx-a3h/area4/cropped-r0). ORCHESTRATOR 2026-11-27: mode set to cropped because that is what was measured in DOS (area 1 98.30/98.35/95.07, area 4 100/96.67/100); full-size is predicted higher but unmeasured for these two areas.",
+      "design": {
+        "block": 21,
+        "start": [
+          11,
+          8,
+          4
+        ],
+        "note": "P11: design block 21 (POR4B21, gfx-a3 start 11,8 S)."
+      }
+    },
+    "5": {
+      "block": 24,
+      "group_blocks": [
+        24,
+        24,
+        1
+      ],
+      "group_records": [
+        0,
+        1,
+        0
+      ],
+      "mode": "full",
+      "swap": [],
+      "sky_ega": 11,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "render winner 24/24/1 with the WALLDEF spill (set 2 = record 1 of block 24). Static only. Sky EGA 11 is HYPOTHESIS (gfx-p5 notes it as unchecked).",
+      "design": {
+        "block": 4,
+        "start": [
+          8,
+          8,
+          4
+        ],
+        "note": "P11: design block 4 (POR5B4); real start 8,8 S (T15d backup -r3 entry record)."
+      }
+    },
+    "6": {
+      "block": 2,
+      "group_blocks": [
+        2,
+        6,
+        6
+      ],
+      "group_records": null,
+      "mode": "full",
+      "swap": [],
+      "sky_ega": 11,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "full-size, DOS-observed (T14.20: 3 cells); recorded build data/work/gfx-a3h/area6/full-r0. Row-16 residual open (gfx-p5 section 0).",
+      "design": {
+        "block": 1,
+        "start": [
+          5,
+          9,
+          4
+        ],
+        "note": "P11: design block 1 (POR6B1, T14j start 5,9 S)."
+      }
+    },
+    "7": {
+      "block": 7,
+      "group_blocks": [
+        7,
+        8,
+        23
+      ],
+      "group_records": null,
+      "mode": "full",
+      "swap": [],
+      "sky_ega": 11,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "render winner 7/8/23. Static only; sky HYPOTHESIS.",
+      "design": {
+        "block": 17,
+        "start": [
+          8,
+          8,
+          4
+        ],
+        "note": "P11: design block 17 (POR7B17); real start 8,8 S (T15d backup -r6 entry record)."
+      }
+    },
+    "8": {
+      "block": 9,
+      "group_blocks": [
+        9,
+        20,
+        23
+      ],
+      "group_records": null,
+      "mode": "full",
+      "swap": [],
+      "sky_ega": 11,
+      "set_ids": [
+        14,
+        15,
+        16
+      ],
+      "note": "render winner 9/20/23. Full-size; the DOS run used the same sets (data/work/gfx-a3h/area8/full-r0).",
+      "design": {
+        "block": 16,
+        "start": [
+          4,
+          9,
+          4
+        ],
+        "note": "P11: design block 16 (POR8B16, T14j start 4,9 S)."
+      }
+    }
+  },
+  "backdrop": {
+    "pic_id": 8,
+    "horizon": 48,
+    "floor_ega": 6,
+    "note": "Picture 8: rows 0..47 sky, 48..87 floor. horizon 48 reproduces the packaged BACK byte for byte (MEAS: cyan e3b8a92664, white 391f487e44)."
+  },
+  "combat": {
+    "monster_map": "data/work/por-monster-area-map/run2/monster-area-map.json",
+    "encounters": "data/work/por-slice/run-corrected/encounters/encounter-events.json"
+  },
+  "pictures": {
+    "observed": "data/work/por-observed-events/area2-b20/observed-events.json",
+    "encounters": "data/work/por-encounter-events/run2/encounter-events.json",
+    "match": "data/work/por-event-picture-match/por_event_picture_match.json",
+    "bindings": "data/work/gfx-p2/run1/bindings.json",
+    "design_area": 2,
+    "design_folder": "POR2B20.DSN",
+    "observed_table": "data/work/por-observed-text-table/observed-text-table.json"
+  }
+}
