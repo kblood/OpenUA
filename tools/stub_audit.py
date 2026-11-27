@@ -65,7 +65,10 @@ CONST_STORE = re.compile(
 
 
 def load(path):
-    return open(path).read().split('\n')
+    # boot.c is UTF-8 (em dashes in its header comments); the Windows default
+    # codec is cp1252, which cannot decode them.
+    with open(path, encoding='utf-8') as f:
+        return f.read().split('\n')
 
 
 ONE_LINE = re.compile(r'^static\s+[\w \*]+?\**(\w+)\s*\([^;]*\)\s*\{.*\}')

@@ -56,7 +56,7 @@ def test_c_source_uses_257_minus_b():
     PLANAR unit count (x += 4 * (256 - v)); pasting it into the linear decoder
     is the exact mistake this pins.
     """
-    src = (ROOT / "src/engine/boot.c").read_text()
+    src = (ROOT / "src/engine/boot.c").read_text(encoding="utf-8")
     # Match the skip expression itself, not the enclosing function: boot.c
     # carries a forward DECLARATION of decode_glib_t7 as well as the
     # definition, and a "from the signature to the next brace" regex happily

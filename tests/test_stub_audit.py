@@ -16,6 +16,11 @@ import stub_audit
 BOOT = os.path.join(os.path.dirname(__file__), '..', 'src', 'engine', 'boot.c')
 
 
+def _write(path, text):
+    """Fixtures carry em dashes; write UTF-8 explicitly (the Windows default is cp1252)."""
+    path.write_text(text, encoding='utf-8')
+
+
 @pytest.mark.skipif(not os.path.exists(BOOT), reason='boot.c not present')
 def test_no_stale_stub_claims():
     """No comment may call a function a stub when its body is a real lift."""
@@ -40,14 +45,14 @@ def _body(src, name):
 
 def test_classifier_recognises_a_stub(tmp_path):
     f = tmp_path / 'x.c'
-    f.write_text('static void l0001(short a, short b)\n{\n'
+    _write(f, 'static void l0001(short a, short b)\n{\n'
                  '\tPROBE("l0001");\n\t(void)a; (void)b;\n}\n')
     assert _body(str(f), 'l0001') == 'STUB'
 
 
 def test_classifier_recognises_a_real_body(tmp_path):
     f = tmp_path / 'x.c'
-    f.write_text('static void l0002(short a)\n{\n'
+    _write(f, 'static void l0002(short a)\n{\n'
                  '\tPROBE("l0002");\n\tjt42(a);\n}\n')
     assert _body(str(f), 'l0002') == 'REAL'
 
@@ -59,14 +64,14 @@ def test_void_cast_of_a_call_is_not_a_stub(tmp_path):
     a stub would flag its (accurate) comment as stale.
     """
     f = tmp_path / 'x.c'
-    f.write_text('static void l62e0(long h)\n{\n\t(void)l62e0_c8(h);\n}\n')
+    _write(f, 'static void l62e0(long h)\n{\n\t(void)l62e0_c8(h);\n}\n')
     assert _body(str(f), 'l62e0') == 'REAL'
 
 
 def test_out_param_default_is_still_a_stub(tmp_path):
     """A stub that writes a safe default (`*out = -1;`) is still a stub."""
     f = tmp_path / 'x.c'
-    f.write_text('static void l3792(short y, short *out)\n{\n'
+    _write(f, 'static void l3792(short y, short *out)\n{\n'
                  '\tPROBE("l3792");\n\t(void)y;\n\t*out = -1;\n}\n')
     assert _body(str(f), 'l3792') == 'STUB'
 
@@ -74,7 +79,7 @@ def test_out_param_default_is_still_a_stub(tmp_path):
 def test_one_line_definition_is_parsed(tmp_path):
     """`static void jt510(void) { PROBE("jt510"); }` must not be skipped."""
     f = tmp_path / 'x.c'
-    f.write_text('static void jt510(void) { PROBE("jt510"); }\n')
+    _write(f, 'static void jt510(void) { PROBE("jt510"); }\n')
     assert _body(str(f), 'jt510') == 'STUB'
 
 
@@ -91,7 +96,7 @@ def test_wrapped_one_line_body_is_parsed(tmp_path):
     triage that under-reports is worse than no triage — it is a false all-clear.
     """
     f = tmp_path / 'x.c'
-    f.write_text('static unsigned char jt933(long ev, short arm)\n'
+    _write(f, 'static unsigned char jt933(long ev, short arm)\n'
                  '\t{ PROBE("jt933"); (void)ev; (void)arm; return 0; } /* c */\n')
     assert _body(str(f), 'jt933') == 'STUB'
 
@@ -99,7 +104,7 @@ def test_wrapped_one_line_body_is_parsed(tmp_path):
 def test_wrapped_one_line_real_body_is_not_a_stub(tmp_path):
     """The same shape with a real body must still classify as REAL."""
     f = tmp_path / 'x.c'
-    f.write_text('static short jt400(long a)\n'
+    _write(f, 'static short jt400(long a)\n'
                  '\t{ PROBE("jt400"); return jt401(a) + 1; }\n')
     assert _body(str(f), 'jt400') == 'REAL'
 
@@ -107,7 +112,7 @@ def test_wrapped_one_line_real_body_is_not_a_stub(tmp_path):
 def test_historical_note_is_not_a_stale_claim(tmp_path):
     """"was a PROBE stub, now lifted" is a correct note, not a stale claim."""
     f = tmp_path / 'x.c'
-    f.write_text('/* l0003 — this WAS a PROBE stub; it is now a full lift. */\n'
+    _write(f, '/* l0003 — this WAS a PROBE stub; it is now a full lift. */\n'
                  'static void l0003(short a)\n{\n\tjt42(a);\n}\n')
     _, _, stale = stub_audit.audit(str(f))
     assert stale == []
@@ -115,7 +120,7 @@ def test_historical_note_is_not_a_stale_claim(tmp_path):
 
 def test_a_stale_claim_is_caught(tmp_path):
     f = tmp_path / 'x.c'
-    f.write_text('/* l0004 — leaf PROBE stub pending its own lift. */\n'
+    _write(f, '/* l0004 — leaf PROBE stub pending its own lift. */\n'
                  'static void l0004(short a)\n{\n\tjt42(a);\n}\n')
     _, _, stale = stub_audit.audit(str(f))
     assert len(stale) == 1
@@ -129,7 +134,7 @@ def test_pointer_deref_write_is_a_real_body(tmp_path):
     continuation. Treating it as one hid jt321's real body behind a STUB.
     """
     f = tmp_path / 'x.c'
-    f.write_text('static void jt321(void)\n{\n\tPROBE("jt321");\n'
+    _write(f, 'static void jt321(void)\n{\n\tPROBE("jt321");\n'
                  '\t*(unsigned char *)(uintptr_t)g_a5_long(-11714) = 1;\n}\n')
     assert _body(str(f), 'jt321') == 'REAL'
 
@@ -137,7 +142,7 @@ def test_pointer_deref_write_is_a_real_body(tmp_path):
 def test_writing_an_a5_global_is_a_real_body(tmp_path):
     """Setting engine state IS the lift — jt174's whole Mac body is two stores."""
     f = tmp_path / 'x.c'
-    f.write_text('static void jt174(void)\n{\n\tPROBE("jt174");\n'
+    _write(f, 'static void jt174(void)\n{\n\tPROBE("jt174");\n'
                  '\tg_a5_12912 = 1;\n\tg_a5_12911 = 1;\n}\n')
     assert _body(str(f), 'jt174') == 'REAL'
 
@@ -152,7 +157,7 @@ def test_probe_only_is_a_stub_claim(tmp_path):
     wording that means "this is still a stub" has to be caught.
     """
     f = tmp_path / 'x.c'
-    f.write_text('/* l0005 — the inner L1aea leaf stays PROBE-only for now. */\n'
+    _write(f, '/* l0005 — the inner L1aea leaf stays PROBE-only for now. */\n'
                  'static void l0005(short a)\n{\n\tjt42(a);\n}\n\n'
                  'static void l1aea(short a)\n{\n\tjt43(a);\n}\n')
     _, _, stale = stub_audit.audit(str(f))
@@ -162,7 +167,7 @@ def test_probe_only_is_a_stub_claim(tmp_path):
 
 def test_probe_only_in_the_past_tense_is_not_a_claim(tmp_path):
     f = tmp_path / 'x.c'
-    f.write_text('/* l0006 — this WAS PROBE-only; it is a full lift now. */\n'
+    _write(f, '/* l0006 — this WAS PROBE-only; it is a full lift now. */\n'
                  'static void l0006(short a)\n{\n\tjt42(a);\n}\n')
     _, _, stale = stub_audit.audit(str(f))
     assert stale == []
@@ -186,7 +191,7 @@ def test_a_shared_doc_comment_still_documents_the_second_function(tmp_path):
     even when it documents its neighbour too.
     """
     f = tmp_path / 'x.c'
-    f.write_text('/* JT[260] and JT[709] — both are an empty `rts` in the Mac\n'
+    _write(f, '/* JT[260] and JT[709] — both are an empty `rts` in the Mac\n'
                  ' * binary; the faithful lift is the empty body. */\n'
                  'static void jt260(void) { PROBE("jt260"); }\n'
                  'static void jt709(void) { PROBE("jt709"); }\n'
@@ -199,7 +204,7 @@ def test_a_shared_doc_does_not_leak_to_a_function_it_never_names(tmp_path):
     """Walking up past a sibling must not hand every function its neighbour's
     doc — the comment has to actually name us."""
     f = tmp_path / 'x.c'
-    f.write_text('/* JT[260] — an empty `rts` in the Mac binary, a real no-op. */\n'
+    _write(f, '/* JT[260] — an empty `rts` in the Mac binary, a real no-op. */\n'
                  'static void jt260(void) { PROBE("jt260"); }\n'
                  'static void jt711(void) { PROBE("jt711"); }\n'
                  '\nstatic void caller(void)\n{\n\tjt711();\n\tjt260();\n}\n')
@@ -216,7 +221,7 @@ def test_brace_in_a_char_literal_does_not_end_the_function(tmp_path):
     functions to 1557, and 25 stubs silently vanished from the report.
     """
     f = tmp_path / 'x.c'
-    f.write_text("static short l2dca(short ch)\n{\n\tPROBE(\"L2dca\");\n"
+    _write(f, "static short l2dca(short ch)\n{\n\tPROBE(\"L2dca\");\n"
                  "\tswitch ((unsigned char)ch) {\n"
                  "\tcase '(': case '[': case '{': case '\"':\n"
                  "\t\treturn 1;\n\tdefault:\n\t\treturn 0;\n\t}\n}\n"
@@ -238,7 +243,7 @@ def test_a_shared_doc_reaches_past_a_MULTI_LINE_sibling(tmp_path):
     exactly why the multi-line hole survived: the feature looked tested.
     """
     f = tmp_path / 'x.c'
-    f.write_text('/* L4932 / L493a (CODE 21) — compiled-out no-ops in the\n'
+    _write(f, '/* L4932 / L493a (CODE 21) — compiled-out no-ops in the\n'
                  ' * shipping build (linkw/unlk/rts). */\n'
                  'static void l4932(void)\n{\n\tPROBE("L4932");\n}\n'
                  'static void l493a(short a, short b, short c)\n{\n'
@@ -253,7 +258,7 @@ def test_a_multi_line_sibling_does_not_leak_its_doc_to_a_neighbour(tmp_path):
     """The jump-the-body walk must still require that the header NAMES us —
     otherwise every function following a documented one inherits its doc."""
     f = tmp_path / 'x.c'
-    f.write_text('/* L4932 (CODE 21) — a compiled-out no-op, linkw/unlk/rts. */\n'
+    _write(f, '/* L4932 (CODE 21) — a compiled-out no-op, linkw/unlk/rts. */\n'
                  'static void l4932(void)\n{\n\tPROBE("L4932");\n}\n'
                  'static void l7777(short a)\n{\n\tPROBE("L7777");\n\t(void)a;\n}\n'
                  '\nstatic void caller(void)\n{\n\tl4932();\n'
@@ -268,7 +273,7 @@ def test_not_a_gap_tag_moves_a_stub_out_of_the_live_bucket(tmp_path):
     an _Eject with nothing ejectable). NOOP_RE's prose patterns cannot tell
     those from an unfinished leaf, so they need an explicit tag (#105)."""
     f = tmp_path / 'x.c'
-    f.write_text('/* L7de0 — NOT-A-GAP: a _Gestalt feature probe with no Gestalt\n'
+    _write(f, '/* L7de0 — NOT-A-GAP: a _Gestalt feature probe with no Gestalt\n'
                  ' * to ask on this target, so 0 is the faithful answer. */\n'
                  'static short l7de0(void)\n{\n\tPROBE("L7de0");\n\treturn 0;\n}\n'
                  '\nstatic void caller(void)\n{\n\tif (l7de0()) return;\n'
@@ -281,7 +286,7 @@ def test_an_untagged_platform_claim_is_still_a_live_gap(tmp_path):
     "no equivalent" would let any leaf be silenced by a hopeful sentence, and
     stale optimistic comments are this repo's recurring failure."""
     f = tmp_path / 'x.c'
-    f.write_text('/* L7de0 — a Gestalt probe; there is no equivalent on this\n'
+    _write(f, '/* L7de0 — a Gestalt probe; there is no equivalent on this\n'
                  ' * platform and it is unreachable anyway. */\n'
                  'static short l7de0(void)\n{\n\tPROBE("L7de0");\n\treturn 0;\n}\n'
                  '\nstatic void caller(void)\n{\n\tif (l7de0()) return;\n'
@@ -296,7 +301,7 @@ def test_an_ifdef_pair_does_not_invent_a_live_gap(tmp_path):
     too, reported as a live gap that does not exist. That phantom row is why
     #103's first count was 12 and not 11 (#105)."""
     f = tmp_path / 'x.c'
-    f.write_text('/* dbg_thing — a debug self-test. */\n'
+    _write(f, '/* dbg_thing — a debug self-test. */\n'
                  'static void dbg_thing(void)\n{\n\tshort i;\n'
                  '\tfor (i = 0; i < 4; i++)\n\t\tg_counter += i;\n}\n'
                  '/* NOT-A-GAP: the compiled-out arm of the same self-test. */\n'
@@ -320,7 +325,7 @@ def test_a_trailing_comment_does_not_hide_a_stub(tmp_path):
     way, which is what this pins.
     """
     f = tmp_path / 'x.c'
-    f.write_text('static short l0003(short a)\n{\n'
+    _write(f, 'static short l0003(short a)\n{\n'
                  '\tPROBE("l0003");\n'
                  '\t(void)a;                  /* nothing to do yet */\n'
                  '\treturn 0;                 /* the caller treats <0 as fail */\n'
@@ -331,7 +336,7 @@ def test_a_trailing_comment_does_not_hide_a_stub(tmp_path):
 def test_a_trailing_comment_does_not_hide_a_one_line_stub(tmp_path):
     """Same hole in the one-line arm, which splits the body on ';'."""
     f = tmp_path / 'x.c'
-    f.write_text('static short l0004(void) { PROBE("l0004"); return -1; }'
+    _write(f, 'static short l0004(void) { PROBE("l0004"); return -1; }'
                  '  /* pending its own lift */\n')
     assert _body(str(f), 'l0004') == 'STUB'
 
@@ -340,7 +345,7 @@ def test_an_unterminated_trailing_comment_still_hides_the_next_lines(tmp_path):
     """`code;  /* opens a block comment` must swallow the FOLLOWING lines but
     keep the code that preceded it on its own line."""
     f = tmp_path / 'x.c'
-    f.write_text('static short l0005(short a)\n{\n'
+    _write(f, 'static short l0005(short a)\n{\n'
                  '\tPROBE("l0005");\n'
                  '\t(void)a;  /* this comment runs on\n'
                  '\t * jt42(a); would be REAL if the walker read it\n'
@@ -353,7 +358,7 @@ def test_a_trailing_comment_does_not_hide_a_real_body(tmp_path):
     """The fix must not swing the other way: stripping comments off a REAL
     statement leaves it real."""
     f = tmp_path / 'x.c'
-    f.write_text('static void l0006(short a)\n{\n'
+    _write(f, 'static void l0006(short a)\n{\n'
                  '\tPROBE("l0006");\n'
                  '\tjt42(a);   /* forward it */\n}\n')
     assert _body(str(f), 'l0006') == 'REAL'

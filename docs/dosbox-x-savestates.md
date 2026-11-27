@@ -1,8 +1,8 @@
 # DOSBox-X save states vanish (Pool of Radiance)
 
-Status: **config change made, NOT verified.** Nothing here has been run in
-DOSBox-X. The fix is unverified until a human starts the emulator, saves to a
-slot, and sees a file appear on disk.
+Status: **fixed and verified by the user on 2026-11-19** (see "Result of the
+first test"). The sections before it are the original diagnosis, written before
+that test. All states recorded here are Pool of Radiance states.
 
 ## What was observed
 
@@ -146,3 +146,25 @@ worked (no codeword prompt needed). A later save to the name `PoR` overwrote
 (264,717 bytes) is the older slot-1 state. Saving to a name writes next to
 `dosbox-x.exe`; saving to a slot writes `work/save/<slot>.sav`. Copy a state
 you want to keep, because saving to the same name/slot overwrites it.
+
+Backups of those two states (byte-identical on 2026-11-25) are in
+`data/work/dosbox-x/states/`: `slot1-20261119-2021.sav` and
+`PoR-20261119-2023.sav`.
+
+## The first three states are not lost
+
+The states reported as vanished are on disk in the repository root:
+`save/1.sav`, `save/2.sav`, `save/3.sav` (264,422 / 264,402 / 272,484 bytes).
+Each records remark `PoR` / `PoR2` / `PoR3`, program `START`, and a time of
+2026-11-19 18:12 to 18:14. Likely cause (not verified): that launch used the
+repository root as its working directory, which fits hypothesis 1.
+
+The `save/` folder is untracked and not git-ignored. Do not commit it: save
+states contain game memory.
+
+## Unlimited Adventures is separate
+
+The isolated Unlimited Adventures copy (`tools/por_frua_dos.py`, program
+`CKIT`) is a different program and needs its own state, under
+`data/work/frua-dos-state/save/`. None existed there on 2026-11-25. The Pool of
+Radiance states above do not apply to it.

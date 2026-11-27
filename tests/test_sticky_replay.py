@@ -108,7 +108,7 @@ def test_only_unprompted_text_is_sticky():
 
 def _l4d26_tail():
     """l4d26's body from the sticky decision to the end of the function."""
-    src = (ROOT / "src/engine/boot.c").read_text()
+    src = (ROOT / "src/engine/boot.c").read_text(encoding="utf-8")
     m = re.search(r"static void  l4d26\(void \*ev_v\)\s*\n\{", src)
     assert m, "l4d26 definition not found"
     i = src.index("{", m.start())
@@ -149,7 +149,7 @@ def _replay_body():
     loose form happily matches the prototype plus whatever function follows it
     (the trap test_glib_t7 records).
     """
-    src = (ROOT / "src/engine/boot.c").read_text()
+    src = (ROOT / "src/engine/boot.c").read_text(encoding="utf-8")
     m = re.search(r"static void play_sticky_text_replay\(void\)\s*\n\{", src)
     assert m, "play_sticky_text_replay definition not found"
     i = src.index("{", m.start())

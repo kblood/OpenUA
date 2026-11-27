@@ -299,11 +299,14 @@ RFORK ?= data/work/UnlimitedAdventures.rfork
 # segments (~90% of the fork) are never read at runtime. Dropping them shrinks
 # frua.rsc ~10x and stops it from being a full copy of the Mac program — it
 # becomes just the data resources the engine loads.
-frua.rsc: $(RFORK) tools/rsrcpack.py
-	@if [ -f "$<" ]; then \
-		python3 tools/rsrcpack.py $< --exclude CODE -o $@; \
+# $(wildcard) (not a bare $(RFORK)): with no fork on disk the prerequisite
+# drops out, instead of GNU Make refusing with "No rule to make target
+# data/work/UnlimitedAdventures.rfork" before the skip branch can run.
+frua.rsc: $(wildcard $(RFORK)) tools/rsrcpack.py
+	@if [ -f "$(RFORK)" ]; then \
+		python3 tools/rsrcpack.py "$(RFORK)" --exclude CODE -o $@; \
 	else \
-		echo "  frua.rsc: $< not found; skipping (engine runs with no resources)"; \
+		echo "  frua.rsc: $(RFORK) not found; skipping (engine runs with no resources)"; \
 	fi
 
 # DATA + DREL replay tables. These files are NEVER tracked in git

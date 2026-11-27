@@ -55,7 +55,7 @@ def run(tmp_path, boot_src, *args):
     (dis / "jumptable.txt").write_text(JUMPTABLE)
     (dis / "CODE_09.s").write_text(SEGMENT)
     boot = tmp_path / "boot.c"
-    boot.write_text(boot_src)
+    boot.write_text(boot_src, encoding="utf-8")
     env = dict(os.environ, JT_AUDIT_DISASM=str(dis), JT_AUDIT_BOOT=str(boot))
     p = subprocess.run([sys.executable, TOOL, *args],
                        capture_output=True, text=True, env=env)

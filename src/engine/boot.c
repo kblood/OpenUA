@@ -10578,6 +10578,36 @@ static int l13e8(short shortcut, short key)
 	}
 }
 
+/* Add Character keyboard commit. l12a0 raises this only around its own jt169
+ * call. While it is raised, a Return key (13) reaching the l1676 cmd-5 arm of
+ * the roster's row items claims the SELECTED row, so Phase 5 returns that
+ * row's pool index — the same value a mouse commit on the row returns. Pool
+ * layout inside jt169: l1bfe installs the key item at index 0 and l1aea the
+ * rows at 1..N, so the row whose ordinal is desc[12] (the list's selection)
+ * sits at index desc[12] + 1. Mouse clicks commit from l2d3e's Phase 1
+ * hit-test and never reach cmd 5, so they are unaffected. */
+static int addchar_return_commit;
+
+/* Read-only: does this DLItem hold the currently selected roster row? A row
+ * carries its label pointer at rec[12]; the list cell, the key items and the
+ * l1bfe item do not, which keeps the cell (index N+1) from matching. */
+static int addchar_return_claims(const unsigned char *rec)
+{
+	long                ld   = g_a5_long(-13022);
+	const unsigned char *d   = (const unsigned char *)(uintptr_t)ld;
+	long                base = g_a5_9254;
+	long                idx;
+	short               cur_sel;
+
+	if (ld == 0 || base == 0)
+		return 0;
+	if (*(const long *)(rec + 12) == 0)
+		return 0;
+	idx     = ((long)(uintptr_t)rec - base) / DLITEM_BYTES;
+	cur_sel = *(const short *)(d + 12);
+	return (cur_sel >= 0 && idx == (long)cur_sel + 1);
+}
+
 /* L1676 (CODE 3 + 0x1676) — base DLItem method handler. Every
  * shape handler (jt376..jt382) delegates un-recognized cmds here
  * via its JT[3] default arm. Lifted from L1676's own JT[3] (min=1
@@ -10751,6 +10781,10 @@ static short l1676(unsigned char *rec, short cmd, ...)
 		if (l13e8((short)(signed char)rec_b[29], key) != 0)
 			return 1;
 		if (l13e8((short)(signed char)rec_b[30], key) != 0)
+			return 1;
+		/* Add Character: Return commits the selected roster row. */
+		if (addchar_return_commit && key == 13
+		    && addchar_return_claims(rec_b))
 			return 1;
 		return 0;
 	}
@@ -11046,6 +11080,15 @@ static short jt378(void *rec_v, short cmd, ...)
 		cy = (short)va_arg(ap, int);
 		cx = (short)va_arg(ap, int);
 		va_end(ap);
+		/* Add Character keyboard Return: l1676 cmd 5 claims it on this
+		 * cell through its '@' shortcut (rec[30] = 64, set by jt169), and
+		 * Phase 5 then sends cmd 4 with the (-1) sentinel instead of a
+		 * click point. jt223 would map that to no row and spin in its
+		 * mouse drag loop waiting for a click that a keyboard Return never
+		 * produces. Only the gated Add Character commit takes this exit;
+		 * mouse hit-tests always carry cy >= 0 and never reach it. */
+		if (addchar_return_commit && cy < 0)
+			return 0;
 		if (proc != 0) {
 			short item = (short)(((unsigned char *)rec
 			            - (unsigned char *)(uintptr_t)g_a5_9254)
@@ -28687,6 +28730,42 @@ static void menu_button_press_draw(unsigned char *rec, int pressed)
 	}
 }
 
+#ifdef FRUA_ADDCHAR_DIAG
+/* Diagnostic-only: l23b4 sets this around every l2d3e() call it makes, and
+ * clears it straight after. Read only by l2d3e's post-l3198 log line. */
+static int addchar_diag_l2d3e_active;
+/* Diagnostic-only: non-idle l2d3e polls logged since the current l23b4 entry
+ * (reset there). The log line stops once this reaches L2D3E_DIAG_MAX_EVENTS. */
+#define L2D3E_DIAG_MAX_EVENTS 16
+static int addchar_diag_l2d3e_events;
+#endif
+
+#ifdef FRUA_ADDCHAR_DIAG
+/* Diagnostic-only, event-anchored. addchar_diag_post_down becomes 1 the first
+ * time Phase 5 consumes key 260 (Down); every breadcrumb after it is silent
+ * until then. Both caps count log lines and are never reset, so the bound
+ * holds for the whole run. The helpers only read the anchor and log. */
+#define ADDCHAR_DIAG_POST_MAX 40   /* all post-Down lines */
+#define ADDCHAR_DIAG_IDLE_MAX 8    /* post-Down l23b4 resume-poll lines */
+static int addchar_diag_post_down;
+static int addchar_diag_post_n;
+static int addchar_diag_idle_n;
+static void addchar_diag_post(const char *tag, long v)
+{
+	if (addchar_diag_post_down && addchar_diag_post_n < ADDCHAR_DIAG_POST_MAX) {
+		addchar_diag_post_n++;
+		dbg_file_num(tag, v);
+	}
+}
+static void addchar_diag_resume(const char *tag, long v)
+{
+	if (addchar_diag_post_down && addchar_diag_idle_n < ADDCHAR_DIAG_IDLE_MAX) {
+		addchar_diag_idle_n++;
+		dbg_file_num(tag, v);
+	}
+}
+#endif
+
 static short l2d3e(void)
 {
 	short  key, mouse_x = 0, mouse_y = 0;
@@ -28710,6 +28789,30 @@ static short l2d3e(void)
 	jt1153(1);
 	l2c60((short)0);                /* walk dirty items with cmd=1 */
 	key = l3198(7, (long)&mouse_y, (long)&mouse_x);
+#ifdef FRUA_ADDCHAR_DIAG
+	/* Log-only (l23b4 ADDCHAR diagnostic): non-idle event reads only,
+	 * capped at L2D3E_DIAG_MAX_EVENTS per l23b4 entry. */
+	if (addchar_diag_l2d3e_active
+	    && (key != 0 || g_event_was_click || g_a5_byte(-820) != 0)
+	    && addchar_diag_l2d3e_events < L2D3E_DIAG_MAX_EVENTS) {
+		addchar_diag_l2d3e_events++;
+		dbg_file_num("l2d3e poll key/type ", (long)key);
+		dbg_file_num("   mouse_y ", (long)mouse_y);
+		dbg_file_num("   mouse_x ", (long)mouse_x);
+		dbg_file_num("   g_event_was_click ", (long)g_event_was_click);
+		dbg_file_num("   g_hall_roster_nav ", (long)g_hall_roster_nav);
+		dbg_file_num("   -820 ", (long)(signed char)g_a5_byte(-820));
+	}
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+	/* Post-Down, from any caller: every non-idle poll after the anchor, so a
+	 * later Return or Escape shows whether it reaches l2d3e at all. */
+	if (addchar_diag_post_down
+	    && (key != 0 || g_event_was_click || g_a5_byte(-820) != 0)) {
+		addchar_diag_post("post-Down l2d3e poll type ", (long)key);
+		addchar_diag_post("   post-Down key char ", (long)mouse_y);
+	}
+#endif
 
 	/* DEBUG: drop a crosshair at the click's hit point. After the (v,h) fix
 	 * mouse_y = vertical, mouse_x = horizontal, so qd_dbg_mark(x, y) takes
@@ -29135,11 +29238,46 @@ static short l2d3e(void)
 	if (g_walk_input && g_a5_byte(-820) != 0)
 		dbg_file_num("acc: ph5 entry, -820 SET, pending ", (long)g_a5_word(-818));
 #endif
-	if (l31ea() != 0) {
+#ifdef FRUA_ADDCHAR_DIAG
+	/* Log-only (l23b4 ADDCHAR diagnostic): the pending-key path only.
+	 * Gated on the l23b4 flag, a set -820 pending-key flag, and the same
+	 * per-entry event cap as the poll log. The l31ea() call below is the
+	 * original one; the diagnostic only logs around it. */
+	int diag_ph5 = (addchar_diag_l2d3e_active && g_a5_byte(-820) != 0
+	                && addchar_diag_l2d3e_events < L2D3E_DIAG_MAX_EVENTS);
+	if (diag_ph5) {
+		addchar_diag_l2d3e_events++;
+		dbg_file_num("l2d3e ph5 pre-l31ea -820 ", (long)(signed char)g_a5_byte(-820));
+	}
+#endif
+	int ph5_cond = l31ea();
+#ifdef FRUA_ADDCHAR_DIAG
+	if (diag_ph5)
+		dbg_file_num("l2d3e ph5 l31ea returned ", (long)ph5_cond);
+#endif
+	if (ph5_cond != 0) {
+#ifdef FRUA_ADDCHAR_DIAG
+		if (diag_ph5) {
+			dbg_file_num("l2d3e ph5 pre-l31f0 key ", (long)g_a5_word(-818));
+			dbg_file_num("   -820 ", (long)(signed char)g_a5_byte(-820));
+		}
+#endif
 		sel_key = l31f0();
+#ifdef FRUA_ADDCHAR_DIAG
+		if (diag_ph5) {
+			dbg_file_num("l2d3e ph5 post-l31f0 sel_key ", (long)sel_key);
+			dbg_file_num("   key ", (long)g_a5_word(-818));
+			dbg_file_num("   -820 ", (long)(signed char)g_a5_byte(-820));
+		}
+#endif
 #ifdef FRUA_ACCTRACE
 		if (g_walk_input)
 			dbg_file_num("acc: ph5 consumed key ", (long)sel_key);
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+			/* Post-Down anchor: the first Down (engine key 260) consumed here. */
+			if (sel_key == 260)
+				addchar_diag_post_down = 1;
 #endif
 		rec = (unsigned char *)g_a5_9254;
 		for (i = 0; i < count; i++) {
@@ -29152,6 +29290,11 @@ static short l2d3e(void)
 #ifdef FRUA_ACCTRACE
 		if (g_walk_input)
 			dbg_file_num("acc: ph5 claimed item (count if none) ", (long)i * 100L + count);
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+			/* Post-Down claim: i == count means no DLItem claimed the key. */
+			addchar_diag_post("post-Down ph5 key ", (long)sel_key);
+			addchar_diag_post("   post-Down claimed at i ", (long)i);
 #endif
 		DBG_TRACE("ph5_key", sel_key, i < count);
 #ifdef FRUA_BEEPTRACE
@@ -29178,11 +29321,44 @@ static short l2d3e(void)
 		if (i < count) {
 			method = *(dlitem_method_t *)rec;
 			if (method != NULL) {
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down pre method19 ", 19L);
+#endif
 				method(rec, (short)19);
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down done method19 ", 19L);
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down pre method1 ", 1L);
+#endif
 				method(rec, (short)1);
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down done method1 ", 1L);
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down pre jt1134 ", 0L);
+#endif
 				jt1134();
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down done jt1134 ", 0L);
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down pre method4 ", -1L);
+#endif
 				method(rec, (short)4, (short)-1);
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down done method4 ", -1L);
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down pre method27 ", 27L);
+#endif
 				method(rec, (short)27);
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down done method27 ", 27L);
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+				addchar_diag_post("post-Down commit rec28 ", (long)rec[28]);
+#endif
 				if ((rec[28] & 0x10) != 0)
 					return i;
 			}
@@ -40414,6 +40590,65 @@ static long   jt1199(long v)
 static void jt19(short a, short b);
 static int  jt159(const char *prompt, short b);
 
+/* FRUA_ADDCHAR_DIAG - compile-time Add-picker diagnostic for l12a0.
+ * Log-only: every helper reads engine state and writes nothing but the debug
+ * log, so the diagnostic build's control flow matches the default build. With
+ * the macro absent each ADDCHAR_DIAG* call expands to ((void)0). */
+#ifdef FRUA_ADDCHAR_DIAG
+static void addchar_diag_state(const char *tag);
+static void addchar_diag_pick(const char *name, short row, long node,
+                              const unsigned char *rec);
+static void addchar_diag_exit(short input, short body_count, short occupied,
+                              short exit_now);
+#define ADDCHAR_DIAG(tag)                   addchar_diag_state(tag)
+#define ADDCHAR_DIAG_PICK(n, r, node, rec)  addchar_diag_pick(n, r, node, rec)
+#define ADDCHAR_DIAG_EXIT(i, b, o, x)       addchar_diag_exit(i, b, o, x)
+
+/* Party head / active member / display mode / design handle and its count
+ * (handle[32], the occupancy the picker's caps read). */
+static void addchar_diag_state(const char *tag)
+{
+	const unsigned char *dh = (const unsigned char *)g_a5_28006;
+
+	dbg_file_str("ADDCHAR ", tag);
+	dbg_file_num("  party_head=", g_a5_27928);
+	dbg_file_num("  active=", g_a5_27932);
+	dbg_file_num("  mode_2347=", (long)g_a5_2347);
+	dbg_file_num("  design_handle=", (long)(uintptr_t)dh);
+	dbg_file_num("  design_count=", dh != NULL ? (long)dh[32] : -1L);
+}
+
+/* The picked row: its name, list row index and node, and the cg_pool record
+ * it resolved to (pool_index is -1 when the pointer is not a pool slot). */
+static void addchar_diag_pick(const char *name, short row, long node,
+                              const unsigned char *rec)
+{
+	uintptr_t base = (uintptr_t)&cg_pool[0][0];
+	uintptr_t p    = (uintptr_t)rec;
+	int       in_pool = (rec != NULL && p >= base && p < base + sizeof cg_pool);
+
+	dbg_file_str("ADDCHAR pick name=", name);
+	dbg_file_num("  row=", (long)row);
+	dbg_file_num("  row_node=", node);
+	dbg_file_num("  pool_ptr=", (long)p);
+	dbg_file_num("  pool_index=", in_pool ? (long)((p - base) / 512) : -1L);
+}
+
+/* The input / exit decision taken at the bottom of each picker pass. */
+static void addchar_diag_exit(short input, short body_count, short occupied,
+                              short exit_now)
+{
+	dbg_file_num("ADDCHAR exit-check input=", (long)input);
+	dbg_file_num("  body_count=", (long)body_count);
+	dbg_file_num("  occupied=", (long)occupied);
+	dbg_file_num("  leave=", (long)exit_now);
+}
+#else
+#define ADDCHAR_DIAG(tag)                   ((void)0)
+#define ADDCHAR_DIAG_PICK(n, r, node, rec)  ((void)0)
+#define ADDCHAR_DIAG_EXIT(i, b, o, x)       ((void)0)
+#endif
+
 /* L12a0 — View Character dispatcher. CODE 12 + 0x12a0. ~800 bytes of
  * asm that opens a 22x38 window via JT[103], pumps the input loop via
  * JT[179], runs a JT[3] sub-dispatch over the user's key (Escape →
@@ -40463,6 +40698,7 @@ static void l12a0(void)
 	unsigned char loop_flag = 0;
 
 	PROBE("L12a0");
+	ADDCHAR_DIAG("L12a0 enter");
 
 	jt103(1, 1, 38, 22);
 	jt179(2);
@@ -40511,9 +40747,11 @@ static void l12a0(void)
 
 		loop_flag = 1;
 		jt179(1);
+		addchar_return_commit = 1;      /* Return commits the selected row */
 		input = (short)jt169(g_a5_14216, g_a5_13792, 1, 2, 38, 22,
 		                     head, 1, 0,
 		                     &loop_flag, &idx, &entry);
+		addchar_return_commit = 0;
 		if (g_a5_24139 != 0 && input == 27)
 			input = 1;
 
@@ -40566,6 +40804,8 @@ static void l12a0(void)
 					}
 			}
 
+			ADDCHAR_DIAG_PICK((const char *)&e[5], idx, entry, picked_rec);
+
 			/* ★ jt587's TAIL — the half of it the port CAN take.
 			 *
 			 * jt587 is zero + load-from-disk + jt21 + jt910 (CODE 15
@@ -40607,9 +40847,13 @@ static void l12a0(void)
 				if (handle != NULL)
 					handle[32] = 0;
 				*(long *)picked_rec = 0;
+				ADDCHAR_DIAG("L1466 pre-jt590");
 				jt590(picked_rec);
+				ADDCHAR_DIAG("L1466 post-jt590 pre-jt593");
 				jt593(1);
+				ADDCHAR_DIAG("L1466 post-jt593 pre-save_roster");
 				save_roster();
+				ADDCHAR_DIAG("L1466 post-save_roster");
 			} else {
 				/* L1486 — walk the party: count bodies (rec[147]
 				 * < 128) and rangers (rec[161] > 0), stopping if
@@ -40646,9 +40890,13 @@ static void l12a0(void)
 
 				if (accept) {                   /* L1538 */
 					*(long *)picked_rec = 0;
+					ADDCHAR_DIAG("L1538 pre-jt590");
 					jt590(picked_rec);
+					ADDCHAR_DIAG("L1538 post-jt590 pre-jt593");
 					jt593(1);
+					ADDCHAR_DIAG("L1538 post-jt593 pre-save_roster");
 					save_roster();
+					ADDCHAR_DIAG("L1538 post-save_roster");
 					if (!(picked_rec[147] & 0x80))
 						body_count++;   /* L154c */
 				} else if (picked_rec[161] != 0 && rangers > 2) {
@@ -40672,6 +40920,7 @@ exit_check:
 			 * add and kept looping once the party was full. */
 			short exit_now = (input == 1) ||
 			                 (body_count > 5) || (occupied > 7);
+			ADDCHAR_DIAG_EXIT(input, body_count, occupied, exit_now);
 			if (exit_now) {
 				jt581(head, tail);
 				return;
@@ -68676,6 +68925,11 @@ static signed char l15bc(void);
 #define g_a5_24207 g_a5_byte(-24207)   /* row-state wrap value */
 #define g_a5_24138 g_a5_long(-24138)   /* L23b4 timeout threshold (ticks) */
 
+#ifdef FRUA_ADDCHAR_DIAG
+/* Bound on the l23b4 modal iterations logged per call (diagnostic only). */
+#define L23B4_DIAG_MAX_ITERS 16
+#endif
+
 /* L23b4 (CODE 7 + 0x23b4) — poll-loop opcode selector.
  *
  * The body jt182 hands to between L206e (prompt setup) and L25b6
@@ -68786,6 +69040,13 @@ static short l23b4(short arg)
 	 * l1806's l25b6(tmp, NULL, ..) translated into a read at
 	 * ((char **)NULL)[-2] = $fffffff8 -> bus error, killing the app. The
 	 * Mac never returns -1 from this loop; neither do we. */
+#ifdef FRUA_ADDCHAR_DIAG
+	/* Log-only: counts the modal iterations of this call. Only the first
+	 * L23B4_DIAG_MAX_ITERS are logged. diag_iter is written by these
+	 * breadcrumbs alone and never read by engine code. */
+	int diag_iter = 0;
+	addchar_diag_l2d3e_events = 0;
+#endif
 	item = -1;
 	for (;;) {
 		/* Mac gate (0x243a-0x2448): jt1163()==0 && jt1200()!=0. The port
@@ -68798,8 +69059,41 @@ static short l23b4(short arg)
 			jt1067();
 			port_cycle_present();
 		}
+#ifdef FRUA_ADDCHAR_DIAG
+		if (diag_iter < L23B4_DIAG_MAX_ITERS) {
+			dbg_file_num("l23b4 iter ", (long)diag_iter);
+			dbg_file_num("   mode_with_timer ", (long)mode_with_timer);
+			dbg_file_num("   -13006 pre-jt1085 ", (long)g_a5_byte(-13006));
+			dbg_file_num("   -13018 dialog mode ", (long)(short)g_a5_13018);
+		}
+#endif
 		rc   = jt1085();
+#ifdef FRUA_ADDCHAR_DIAG
+		if (diag_iter < L23B4_DIAG_MAX_ITERS) {
+			dbg_file_num("l23b4 iter ", (long)diag_iter);
+			dbg_file_num("   post-jt1085 rc=", (long)rc);
+			dbg_file_num("   -13006 post-jt1085 ", (long)g_a5_byte(-13006));
+		}
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+		addchar_diag_l2d3e_active = 1;
+#endif
 		item = (short)l2d3e();
+#ifdef FRUA_ADDCHAR_DIAG
+		addchar_diag_l2d3e_active = 0;
+		if (diag_iter < L23B4_DIAG_MAX_ITERS) {
+			dbg_file_num("l23b4 iter ", (long)diag_iter);
+			dbg_file_num("   post-l2d3e item=", (long)item);
+			dbg_file_num("   -13006 post-l2d3e ", (long)g_a5_byte(-13006));
+			diag_iter++;
+		}
+#endif
+#ifdef FRUA_ADDCHAR_DIAG
+		/* Post-Down, negative item only: the poll goes round again. Capped
+		 * separately from the post-Down event lines. */
+		if (item < 0)
+			addchar_diag_resume("l23b4 post-Down resumes poll item ", (long)item);
+#endif
 
 		/* jt1085 (rc) != 0 only SKIPS the per-iteration timer/animation
 		 * block (asm L23b4 0x245e: bne L259a) — it is NOT a loop exit. The
@@ -68863,6 +69157,10 @@ static short l23b4(short arg)
 	if (l15bc())
 		item = 0;
 
+#ifdef FRUA_ADDCHAR_DIAG
+	/* Post-Down exit: the item handed to the caller, whether a selection or -1. */
+	addchar_diag_post("l23b4 post-Down exit item ", (long)item);
+#endif
 	return item;
 }
 

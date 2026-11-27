@@ -36,7 +36,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BOOT = (ROOT / "src" / "engine" / "boot.c").read_text()
+BOOT = (ROOT / "src" / "engine" / "boot.c").read_text(encoding="utf-8")
 
 
 def _strip_comments(src):

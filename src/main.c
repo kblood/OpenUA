@@ -382,6 +382,34 @@ static void load_frua_cursors(void)
 	dbg_log_num("main: frua.cur cursors loaded = ", (long)count);
 }
 
+/* BEGIN boots-slot-fallback (tests/test_boots_slot_fallback.py compiles this block) */
+/* A5 slot -13448 is the DATA string-pointer that the phase-5 copy-protection
+ * check reads (boot.c, the A4-map seeding; l31cc copies it to g_str_22253).
+ * The DATA/DREL replay is the proper source, and the generated A4 map is
+ * currently empty, so on a build where neither has populated the slot this
+ * fallback seeds it from the user's own STRS resource. It is deliberately
+ * narrow: one offset (the CKIT-derived position of "Boots"), gated on the
+ * resource being long enough and the bytes there being exactly "Boots\0".
+ * Nothing is searched, and a populated slot is never touched. Returns 1 when
+ * it seeded the slot. */
+static int seed_boots_slot(long *slot, const char *strs_base, long strs_size)
+{
+	static const char want[] = "Boots";       /* sizeof includes the NUL */
+	const long        off = 8954L;
+	long              k;
+
+	if (slot == NULL || *slot != 0)
+		return 0;                         /* replay / A4 map already seeded */
+	if (strs_base == NULL || strs_size < off + (long)sizeof want)
+		return 0;                         /* no STRS, or too short to hold it */
+	for (k = 0; k < (long)sizeof want; k++)
+		if (strs_base[off + k] != want[k])
+			return 0;                     /* not exactly "Boots\0" */
+	*slot = (long)(void *)(strs_base + off);
+	return 1;
+}
+/* END boots-slot-fallback */
+
 static int frua_main_body(void)
 {
 	const dsp_backend_t *dsp;
@@ -590,6 +618,10 @@ static int frua_main_body(void)
 				}
 			}
 		}
+		/* Copy-protection marker fallback (slot -13448). Runs after
+		 * boot_a5_seed_defaults(), so the DATA replay and the A4 map
+		 * keep priority; this only fills a slot they left zero. */
+		(void)seed_boots_slot(&g_a5_long(-13448), strs_base, strs_size);
 		rc = ua_main((short)(sizeof strtab / sizeof strtab[0]),
 		             (long)(void *)strtab);
 	}
