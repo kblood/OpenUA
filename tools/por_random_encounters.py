@@ -114,9 +114,9 @@ ROLL_BLOCK = ("ECL2.DAX", 20)
 FRUA_AREA_OF = {("GEO2.DAX", 20): 10}
 
 FRUA_MECHANISMS = (
-	{"id": "combat-type-33", "file": "tools/geo.py", "line": 273, "expect": "def combat(self, idx):",
+	{"id": "combat-type-33", "file": "tools/geo.py", "line": 287, "expect": "def combat(self, idx):",
 	 "what": "combat event (type 1 fixed, 33 random pick); decoder reads up to six (count, monster id) slots"},
-	{"id": "combat-set", "file": "tools/geo.py", "line": 300, "expect": "if len(groups) > 6:",
+	{"id": "combat-set", "file": "tools/geo.py", "line": 316, "expect": "if len(groups) > 6:",
 	 "what": "set_combat: at most six groups; count 1..31, monster id 1..255"},
 	{"id": "cond-percent", "file": "src/engine/boot.c", "line": 4366,
 	 "expect": "case 5:  if (jt485(100) <= ev[2]) result = 1; break;",

@@ -241,6 +241,13 @@ UNRELATED = {"artview": "usage string shots/ in a command line; writes its own n
              "por_handoff_pack": "rglob of a design folder for packing; no run folder",
              "gfx_cpic_convert": "reads only the combat-class shots named by por-observed-screen-class.json (owner-attributed); mentions shots/ only",
              "por_encounter_events": "cites shots (three abnormal-*) as hand-recorded evidence and hashes the cited files; reads no pixels and attributes nothing",
+             "gfx_a2b_view_diff": "mentions shots/ only as an output location; reads PoR survey captures, no abnormal-* names",
+             "gfx_a2c_dos_por": "mentions shots/ only as the DOS screenshot location it compares; no abnormal-* names",
+             "gfx_a4_inventory": "mentions shots/ only in paths it lists; reads no pixels of abnormal shots",
+             "gfx_dos_backdrop": "mentions shots/ only as DOS screenshot location; no abnormal-* names",
+             "gfx_p11_dos_score": "scores DOS screenshots under frua-dos-shots/ against model renders; no abnormal-* names",
+             "gfx_p2_event_pictures": "mentions shots/ only in paths it cites; no abnormal-* names",
+             "por_frua_dos": "drives the DOS runner and writes screenshots under frua-dos-shots/; no abnormal-* names",
              "por_route_compare": "classifies only the route-walk shots named by its records.jsonl; no abnormal-* names"}
 
 
