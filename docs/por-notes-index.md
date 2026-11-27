@@ -1,6 +1,6 @@
 # Pool of Radiance notes index (`docs/por-*.md`)
 
-**Status: INDEX-ONLY. `playable: false`.** Generated 2026-11-20; re-checked 2026-11-21 (167 `docs/por-*.md` files on disk, all listed once, all links resolve). This page links the `docs/por-*.md` notes and classifies them. It records no new result, and nothing here is a conversion.
+**Status: INDEX-ONLY. `playable: false`.** Generated 2026-11-20; re-checked 2026-11-21 (167 `docs/por-*.md` files on disk, all listed once, all links resolve); re-checked 2026-11-24 (169 on disk after `por-event-count.md` and `por-event-id-prereg.md`, listed once); 170 with `por-event-id-order-test.md` (2026-11-25); 189 with the 19 Roadmap v4 notes (2026-11-25). 190 with `por-coverage-report.md` (2026-11-26); 191 listed before `por-static-text-events.md` (2026-11-26), which makes 192. 191 with `por-locked-door-census.md` (2026-11-26). This page links the `docs/por-*.md` notes and classifies them. It records no new result, and nothing here is a conversion.
 
 Governing document: [`por-conversion-plan.md`](por-conversion-plan.md) (milestones M1-M6, Tier A/B/C, roadmap and progress log). Read the plan first; use this page to find the note behind a question.
 
@@ -25,6 +25,11 @@ Notes with no `Status:` line are marked `(no status line)`. The facts in the not
 | [por-runtime-capture-assessment.md](por-runtime-capture-assessment.md) | NO RUNTIME CODE TRACE CAPTURED. `playable: false`. | `tools/por_runtime_capture_plan.py` | current |
 | [por-runtime-harness.md](por-runtime-harness.md) | M1 MECHANISM VERIFIED BY HAND (2026-11-19). Keyboard input by PostMessage is verified live (V8... | `tools/por_dosbox_run.py` | current |
 | [por-runtime-observations.md](por-runtime-observations.md) | OBSERVED FROM THE RETAIL GAME, 2026-11-19. `playable: false`. Binds no wall tile or area yet.... | `tools/por_dosbox_ui.py` | current |
+| [por-frua-dos.md](por-frua-dos.md) | untested live. `tools/por_frua_dos.py` has synthetic tests only | `tools/por_frua_dos.py` | current |
+| [por-route-live.md](por-route-live.md) | OBSERVED ON ORIGINAL, one continuous run, route A up to its first fight. `playable: false`. |  | current |
+| [por-heldout-live.md](por-heldout-live.md) | OBSERVED ON ORIGINAL, one run. `playable: false`. |  | current |
+| [por-transition-live.md](por-transition-live.md) | OBSERVED ON ORIGINAL, one run, one gateway, both directions. `playable: false`. |  | current |
+| [por-route-compare.md](por-route-compare.md) | ORIGINAL-VS-DESIGN TABLE for scripted route A (T12.20). Original side only... | `tools/por_route_compare.py` | current |
 
 ## Wall art and view rendering (M2, M4 renderer)
 
@@ -64,6 +69,7 @@ Notes with no `Status:` line are marked `(no status line)`. The facts in the not
 | [por-wall-render-probe.md](por-wall-render-probe.md) | STATIC-PROBE-ONLY. `playable: false`. `mappings: []`. `events_emitted: 0`. Answer... | `tools/por_wall_render_probe.py` | historical |
 | [por-wall-runtime-capture-attempt.md](por-wall-runtime-capture-attempt.md) | BLOCKED AT COPY PROTECTION. No gameplay view reached. `playable: false`. Binds no wall cell. | GoldBox `tools/patch_pool_protection.py` (not in this repo) | current |
 | [por-walldef-table-link-probe.md](por-walldef-table-link-probe.md) | static byte link only. This probe connects the partial group-29 WALLDEF-name path to a shared... | `tools/por_walldef_table_link_probe.py` | historical |
+| [por-wallset-match.md](por-wallset-match.md) | AUTOMATIC SUGGESTION, NOT VISUALLY VERIFIED. `playable: false`. `binds_wall_slot: false`. | `tools/por_wallset_match.py` | current |
 
 ## Text and strings (M3)
 
@@ -112,7 +118,16 @@ Notes with no `Status:` line are marked `(no status line)`. The facts in the not
 | [por-observed-text-table-a1.md](por-observed-text-table-a1.md) | DERIVED TABLE, labels hypothesis, `playable: false`. GEO1/18 observed-text table with the entry-event rule: 34 ok walks, 28 ENTRY-masked, 6 OWN; eight plane-2 values have no OWN ok walk. One discrepancy with the plan (string count: 7 vs 4). | `tools/por_observed_text_table_a1.py` | current |
 | [por-observed-events-a1.md](por-observed-events-a1.md) | TIER-A GENERATOR, observed text only, labels hypothesis and observed-only, `playable: false`, Tier C not-run. Area 1 block 18 (GEO1/18) design with 2 observed-only message events (values 3 and 5), 2 cells hooked, 177 cells not converted (listed with reasons). Value 128 is the entry event: recorded, not hooked. Tier A pass. | `tools/por_observed_events_a1.py` | current |
 | [por-observed-events.md](por-observed-events.md) | TIER-A GENERATOR, observed text only (option O1), `playable: false`, Tier C not-run. Area 2 block 20 design with 18 observed-only message events, 141 hooked cells, 17 cells not converted (listed with reasons). Tier A pass; the event-id to ECL mapping is not established. | `tools/por_observed_events.py` | current |
+| [por-event-id-prereg.md](por-event-id-prereg.md) | PRE-REGISTRATION, records no result. `playable: false`, Tier C not-run. Rule O: static ordering test of event ids against SETUP_MONSTER offsets, 4 independent blocks; current verdict inconclusive (no held-out blocks). | `tools/por_event_id_order_test.py` (not implemented) | current |
+| [por-event-id-order-test.md](por-event-id-order-test.md) | PRE-REGISTERED TEST RUN of rule O, label hypothesis, `playable: false`, Tier C not-run. Verdict INCONCLUSIVE (0 held-out blocks, 5 needed); in-sample 4 blocks all concordant, descriptive only. | `tools/por_event_id_order_test.py` | current |
+| [por-event-count.md](por-event-count.md) | RE-COUNT, not a new observation. `playable: false`, Tier C not-run. 18 vs 19 observed events: 18 with the `(WHAT DO YOU DO?)` fragment excluded, 16 with it counted (131 and 136 conflict). Recommends 18 (hypothesis). Retail install absent, so no re-run; computed from the table JSON. | `tools/por_observed_events.py` | current |
 | [por-observed-screen-class.md](por-observed-screen-class.md) | OBSERVATION-ONLY, `playable: false`. Classifies each event-probe screenshot (message, menu, combat, map-view) and aggregates by plane-2 value. Value 129 reaches a combat screen (one cell, abnormal episode) and value 128 a command menu (one record, recovered); no other observed value does. Pixel validation 8 of 8 on hand-read shots (4 of them are the reference shots; 4 of 4 independent). | `tools/por_observed_screen_class.py` | current |
+| [por-ecl-cell-dispatch.md](por-ecl-cell-dispatch.md) | **inconclusive** (pre-registered rule). 2 of 6 scoreable primary triples hit... | `tools/por_ecl_cell_dispatch.py` | current |
+| [por-ecl-cell-flow.md](por-ecl-cell-flow.md) | **supported-one-block** (block ECL2/20 only; not blind, non-discriminating)... | `tools/por_ecl_cell_flow.py` | current |
+| [por-static-text-events.md](por-static-text-events.md) | **inconclusive** (zero scoreable; C5). H-T2 static: 16 selected, 0 scored. `playable: false`. | `tools/por_static_text_events.py` | current |
+| [por-opcode-coverage.md](por-opcode-coverage.md) | COVERAGE TABLE (T12.9). `playable: false`, `runtime_verified: false`... | `tools/por_opcode_coverage.py` | current |
+| [por-random-encounters.md](por-random-encounters.md) | static locator and manifest proposal for FRUA area 10; `playable: false`... | `tools/por_random_encounters.py` | current |
+| [por-transition-candidates.md](por-transition-candidates.md) | CANDIDATE CENSUS, STATIC, PLUS THE TWO OBSERVED GATEWAY STEPS... | `tools/por_transition_candidates.py` | current |
 
 ## Maps, GEO, area binding and DSN emission
 
@@ -155,12 +170,16 @@ Notes with no `Status:` line are marked `(no status line)`. The facts in the not
 | [por-geo-stub-farcall-census.md](por-geo-stub-farcall-census.md) | STATIC-PROBE-ONLY. `playable: false`, `established: false`, `mappings: []`. | `tools/por_geo_stub_farcall_census.py` | historical |
 | [por-geo-sweeptest.md](por-geo-sweeptest.md) | opt-in test harness. Nothing here is a conversion, and nothing here shows gameplay. It is... |  | current |
 | [por-geo2-b20-door-runtime-parity-20261118.md](por-geo2-b20-door-runtime-parity-20261118.md) | PARTIAL RUNTIME CHECK. Two different harnesses; keep them apart. | `tools/por_map.py` | current |
+| [por-locked-door-census.md](por-locked-door-census.md) | CENSUS of FRUA design edge passability. `playable: false`. `tier_c: not-run`. Nothing is run in the engine; the locked-door label is a hypothesis. | `tools/por_locked_door_census.py` | current |
 | [por-offline-binding-audit.md](por-offline-binding-audit.md) | no proof path found offline. `playable: false`. `mappings: []`. No tool and no tests added. | `tools/por_map.py` | current |
 | [por-plane3-field-layout-probe.md](por-plane3-field-layout-probe.md) | STATIC-PROBE-ONLY. `playable: false`. No door, passability or movement rule is proven. Tool... | `tools/por_plane3_field_layout_probe.py` | historical |
 | [por-save-geo-candidate-check.md](por-save-geo-candidate-check.md) | candidate-compatibility only. `playable: false`. `runtime_established: false`.... | `tools/por_save_geo_candidate_check.py` | current |
 | [por-save-geo-join-plan.md](por-save-geo-join-plan.md) | hypothesis-only adapter. `playable: false`. `runtime_binding_claimed: false`. This tool can turn... | `tools/por_save_geo_join_plan.py` | current |
 | [por-save-geo-join-runtime-2026-11-18.md](por-save-geo-join-runtime-2026-11-18.md) | partial. Area-2 load, OpenUA entry coordinates, one blocked northward step and one successful... | `tools/por_save_geo_join_plan.py` | current |
 | [por-save-geo-payload-probe.md](por-save-geo-payload-probe.md) | exact-byte diagnostic only. The two pinned saves contain no complete decoded GEO block and no... | `tools/por_save_geo_payload_probe.py` | current |
+| [por-game-module.md](por-game-module.md) | TIER A ONLY. playable: false. tier_c: not-run. | `tools/por_game_module.py` | current |
+| [por-slice-build.md](por-slice-build.md) | M4 slice assembled as one design, structural checks only. `playable: false`... | `tools/por_slice_build.py` | current |
+| [por-slice-route.md](por-slice-route.md) | SCRIPTED ROUTE, structural only. `playable: false`. Not run. | `tools/por_slice_route.py` | current |
 
 ## FRUA target mapping
 
@@ -170,6 +189,11 @@ Notes with no `Status:` line are marked `(no status line)`. The facts in the not
 | [por-frua-orientation.md](por-frua-orientation.md) | ORIENTATION CHECK, HYPOTHESIS. `playable: false`. Tier C not-run. Derives the FRUA cell, edge, facing and hook convention from the engine's step tables and checks the converter's `(col=y, row=x)` placement on synthetic bytes. Names what would settle the rest. | `tools/por_orientation_check.py` | current |
 | [por-wall-art-delivery.md](por-wall-art-delivery.md) | STUDY, not a result. `playable: false`. T4.2: option A (slot mapping, no art) recommended; option B gated. Counts are static. | `tools/por_wall_art_counts.py` | current |
 | [por-game001-check.md](por-game001-check.md) | read-back check only. `playable: false`. The tool confirms that the settings record of each... | `tools/por_pipeline.py` | current |
+| [por-encounter-events.md](por-encounter-events.md) | ENCOUNTER EVENT GENERATOR, two encounters, Tier A structural checks only. `playable: false`. | `tools/por_encounter_events.py` | current |
+| [por-frua-event-examples.md](por-frua-event-examples.md) | host-side census and recipes only, not played. | `tools/por_frua_event_census.py` | current |
+| [por-monster-area-map.md](por-monster-area-map.md) | MAP-HYPOTHESIS, `playable: false`. Read only... | `tools/por_monster_area_map.py` | current |
+| [por-newphlan-events.md](por-newphlan-events.md) | OBSERVED-TEXT EVENTS, area 11 (GEO3/0). Observed-only; `playable: false`... | `tools/por_newphlan_events.py` | current |
+| [por-transition-events.md](por-transition-events.md) | GENERATOR AND STATIC CHECKS ONLY. `playable: false`. | `tools/por_transition_events.py` | current |
 
 ## Save states and GameLink
 
@@ -194,6 +218,7 @@ Notes with no `Status:` line are marked `(no status line)`. The facts in the not
 | [por-conversion-plan.md](por-conversion-plan.md) | PLAN, written 2026-11-19. `playable: false`. Nothing here is a result. Supersedes the open-ended... |  | current |
 | [por-converter.md](por-converter.md) | eight analysis slices (1 to 8), plus a supplementary ECL census, a pipeline and retail static... | `tools/por_convert.py` | historical |
 | [por-coverage-matrix.md](por-coverage-matrix.md) | inventory only. playable: false. | `tools/por_coverage_matrix.py` | current |
+| [por-coverage-report.md](por-coverage-report.md) | M6 COVERAGE REPORT. `playable: false`. M6 gate not met. Per-area placements, labelled; records no new result. | `tools/por_coverage_report.py` | current |
 | [por-farcall-resolution.md](por-farcall-resolution.md) | STATIC-PROBE-ONLY. `playable: false`. `tools/por_farcall_resolve.py` reads the user-supplied... | `tools/por_farcall_resolve.py` | historical |
 | [por-overlay-group-map.md](por-overlay-group-map.md) | MEMORY-MAP-PROBE-ONLY. `playable: false`. The probe reads one RAM dump and the pinned retail... | `tools/por_overlay_group_map.py` | current |
 | [por-proc-entry-anomalies.md](por-proc-entry-anomalies.md) | STATIC-PROBE-ONLY. `playable: false`. No consistent origin is proved. Five well-formed stub... | `tools/por_proc_entry_anomalies.py` | historical |

@@ -4,9 +4,11 @@
 Status: PROBE. playable: false, observation_only: true, emulator_ram_edited: true.
 Synthetic tests only in tests/test_por_event_probe.py: the tests never start, message or capture a real
 DOSBox-X. The live runs were made by the orchestrator, outside the tests. --reload-each-cell was live-tested
-2026-11-20/21 (about 10 runs, no reload failures; reloading restores the saved state including the
-fresh-area-entry state, so every cell then shows the area-entry event first). --extra-poke was live-tested
-2026-11-20 on 2 cells x 2 conditions (read back, effect seen); allow-list 0x1B4B1 and the GEO buffer only.
+2026-11-20/21 in 9 runs (plan T10.2 count: ev-reload1, ev-reload2, ev-geo2-9, ev-oos-ceiling, ev-geo1-18,
+ev-e3-a, ev-e3-b, ev-t228q, ev-t97; the plan entries T2.9, T2.22b, T2.28 and T9.7 are among them), with no reload failures;
+reloading restores the saved state including the fresh-area-entry state, so every cell then shows the
+area-entry event first. --extra-poke was live-tested 2026-11-20 on 2 cells x 2 conditions (plan T2.22b;
+the read-back and the byte after the step are in T2.23); allow-list 0x1B4B1 and the GEO buffer only.
 The probe has not been validated for any other use.
 
 Purpose: milestone M3, the text codec. For each event cell the orchestrator names, it records what the
@@ -80,7 +82,7 @@ cells, after-keys, install, out dir, preflight); 3 load-state finished but the i
 The out dir must not exist. events.json is written in every run that got past argument validation, even on
 error. The RAM dumps are large (1 MiB each): the report states the cap and the count taken.
 
---reload-each-cell (default off; live-tested 2026-11-20/21, see the status above): before every cell that has an approach cell, except the
+--reload-each-cell (default off; live-tested 2026-11-20/21 in 9 runs, plan T10.2; see the status above): before every cell that has an approach cell, except the
 first such cell, the probe restores the pristine saved state through the same load-state and settle the
 start-up path uses (ui.load_state on --slot, then the save letter's preamble keys with their waits). One
 stuck encounter then cannot poison the next cell. A reload whose image does not change fails THAT cell as

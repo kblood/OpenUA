@@ -4,7 +4,7 @@
 [por-conversion-plan.md](por-conversion-plan.md) (backlog line 124). This document claims
 no PoR module works, no art is bound, and no runtime behaviour is shown.
 
-**Environment boundary.** This PC has no OpenUA runtime data. `data/work/UnlimitedAdventures.rfork`
+**Environment boundary** (as written then; corrected 2026-11-26: no Mac data is needed, see plan T12.29). This PC had no OpenUA runtime data. `data/work/UnlimitedAdventures.rfork`
 is absent (checked), so no Mac-release data is present, and no emulator or OpenUA build was run
 here. Every validation in this document is a host-side reading of files. I executed no tool, test,
 or process while writing it. Behaviour that depends on the 68k engine is marked UNKNOWN unless a

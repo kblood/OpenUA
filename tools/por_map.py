@@ -307,19 +307,28 @@ def flag2_candidate_status(passability: int) -> str:
             "persistent opening remain unproven; not default")
 
 
+DOOR1_PASSABILITY_DEFAULT = 1      # the long-standing "secret door" byte (dsn.py: 1)
+
+
 def map_edge(slot: int, door: int,
-             flag2_passability: Optional[int] = None) -> tuple[int, str]:
+             flag2_passability: Optional[int] = None,
+             door1_passability: Optional[int] = None) -> tuple[int, str]:
     """Return (OpenUA wall byte, rule name) for one Gen1 edge.
 
     ``flag2_passability`` is None for the default conversion (flag 2 -> 15).
     An explicit opt-in value changes only flag-2 walls; the rule name stays
-    "locked" so normalized rule counts and evidence labels remain stable."""
+    "locked" so normalized rule counts and evidence labels remain stable.
+    ``door1_passability`` is None for the default (door flag 1 -> 1, the
+    "secret door" byte). An explicit value changes only door-flag-1 walls, and
+    the rule name stays "auto-door". Assumption, not a PoR observation: 0 makes
+    the edge open-textured, as upstream OpenUA writes it (docs/por-role-facets.md)."""
     if slot == 0:
         return 0x00, "open"
     if door == 0:
         return (14 << 4) | slot, "solid"
     if door == 1:
-        return (1 << 4) | slot, "auto-door"
+        p = DOOR1_PASSABILITY_DEFAULT if door1_passability is None else door1_passability
+        return (p << 4) | slot, "auto-door"
     if door == 2:
         p = 15 if flag2_passability is None else flag2_passability
         return (p << 4) | slot, "locked"
@@ -405,18 +414,21 @@ def parse_expectation(text: str) -> dict:
 
 
 def build_openua_geo(cells: list[dict], entry: Optional[tuple[int, int, int]],
-                     flag2_passability: Optional[int] = None) -> Geo:
+                     flag2_passability: Optional[int] = None,
+                     door1_passability: Optional[int] = None) -> Geo:
     """A 16 x 16 OpenUA area built with OpenUA's own geo.py. The current
     candidate addresses source cell (x,y) as cell(col=y, row=x), based on one
     route fit: after the direct orientation reached a different cell, this
     transpose made the same flag-2 test route reach (13,10). It is not an
     independent coordinate validation. Wall bytes retain N/E/S/W order. The
     plane-2 descriptor and zone bits are left at zero (not mapped).
-    ``flag2_passability`` is the opt-in candidate (None = default)."""
+    ``flag2_passability`` is the opt-in candidate (None = default).
+    ``door1_passability`` selects the byte of door flag 1 (None = 1, as before)."""
     g = Geo.blank(GRID_W, GRID_H)
     g.hdr[4:14] = ART_BLOCK          # the known-good art binding dsn.py uses
     for c in cells:
-        walls = tuple(map_edge(*c["edges"][k], flag2_passability=flag2_passability)[0]
+        walls = tuple(map_edge(*c["edges"][k], flag2_passability=flag2_passability,
+                               door1_passability=door1_passability)[0]
                       for k in ("N", "E", "S", "W"))
         g.set_cell(c["y"], c["x"], walls=walls)
     if entry is not None:

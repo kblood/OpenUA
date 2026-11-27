@@ -232,13 +232,16 @@ READERS: List[Dict[str, Any]] = [
      "verdict": "counts files only"},
 ]
 
-# Tools the scan may flag that are not about the event-probe runs (matches are usage strings or globs).
+# Tools the scan may flag that attribute no event-probe frames (usage strings, globs, citations, other runs).
 UNRELATED = {"artview": "usage string shots/ in a command line; writes its own names",
              "stage_dos": "glob of DOS/TLB/GLB/DSN files; no run folder",
              "por_area_evidence": "rglob of *.log files; no run folder",
              "por_ecl_entry_origin_probe": "glob of ECL DAX files; no run folder",
              "por_item_layout_check": "glob of CHR data files; no run folder",
-             "por_handoff_pack": "rglob of a design folder for packing; no run folder"}
+             "por_handoff_pack": "rglob of a design folder for packing; no run folder",
+             "gfx_cpic_convert": "reads only the combat-class shots named by por-observed-screen-class.json (owner-attributed); mentions shots/ only",
+             "por_encounter_events": "cites shots (three abnormal-*) as hand-recorded evidence and hashes the cited files; reads no pixels and attributes nothing",
+             "por_route_compare": "classifies only the route-walk shots named by its records.jsonl; no abnormal-* names"}
 
 
 class Refusal(Exception):

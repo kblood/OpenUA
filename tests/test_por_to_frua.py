@@ -571,3 +571,137 @@ def test_retail_area2_block20_start_15_4_6_passes_tier_a(tmp_path):
 	assert check_status(ctx, "game001-readback") == "pass"
 	assert hashlib.sha256(dax_path.read_bytes()).hexdigest() == before
 	assert pls.validate_folder(ctx["folder"])["verdict"] == "pass"
+
+
+# ---- art_sets: the optional manifest key (per-area wall sets) -------------------
+
+def test_load_manifest_without_art_sets_has_none(tmp_path):
+	assert pf.load_manifest(None)["art_sets"] is None
+	assert pf.load_manifest(_manifest(tmp_path, {"wall_bindings": {"1": 3}}))["art_sets"] is None
+
+
+def test_art_sets_are_written_to_hdr_4_6_and_the_rest_of_art_block_is_kept(tmp_path):
+	out = out_dir(tmp_path)
+	ctx = gen(make_install(tmp_path), out, manifest=_manifest(tmp_path, {"art_sets": [5, 12, 13]}))
+	geo = Geo.parse((ctx["folder"] / "GEO002.DAT").read_bytes())
+	assert bytes(geo.hdr[4:7]) == bytes([5, 12, 13])
+	assert bytes(geo.hdr[7:14]) == bytes(ART_BLOCK[3:])
+	used = json.loads((out / "manifest-used.json").read_text(encoding="utf-8"))
+	assert used["art_sets"] == [5, 12, 13]
+	report = (out / "loss-report.md").read_text(encoding="utf-8")
+	assert "override: art_sets: HDR[4..6] = FRUA wall sets 5, 12, 13 from the manifest" in report
+	assert "HDR[4..6] is the manifest's art_sets 5, 12, 13 (groups 0, 1, 2)" in report
+
+
+def test_art_set_nibble_names_its_group_and_set_in_the_report(tmp_path):
+	out = out_dir(tmp_path)
+	man = _manifest(tmp_path, {"wall_bindings": {"4": 6}, "art_sets": [5, 12, 13]})
+	gen(make_install(tmp_path), out, manifest=man)
+	report = (out / "loss-report.md").read_text(encoding="utf-8")
+	assert "FRUA texture nibble 6: group 1 (HDR[5] = root set 12), facet 0" in report
+
+
+def test_manifest_without_art_sets_keeps_the_root_art_block_and_no_art_key(tmp_path):
+	out = out_dir(tmp_path)
+	gen(make_install(tmp_path), out, manifest=_manifest(tmp_path, {"wall_bindings": {"4": 9}}))
+	assert "art_sets" not in json.loads((out / "manifest-used.json").read_text(encoding="utf-8"))
+	geo = Geo.parse((out / "POR2B20.DSN" / "GEO002.DAT").read_bytes())
+	assert bytes(geo.hdr[4:14]) == bytes(ART_BLOCK)
+
+
+@pytest.mark.parametrize("doc,msg", [
+	({"wall_bindings": {"1": 3}, "art_sets": [5, 12]}, "must be \\[A, B, C\\]"),
+	({"wall_bindings": {"1": 3}, "art_sets": "5,12,13"}, "must be \\[A, B, C\\]"),
+	({"wall_bindings": {"1": 3}, "art_sets": [5, 12, "13"]}, "must be \\[A, B, C\\]"),
+	({"wall_bindings": {"1": 3}, "art_sets": [5, 12, True]}, "must be \\[A, B, C\\]"),
+	({"wall_bindings": {"1": 3}, "art_sets": [5, 12, 17]}, "every id must be a FRUA wall-set id 1..16"),
+	({"wall_bindings": {"1": 3}, "art_sets": [0, 12, 13]}, "every id must be a FRUA wall-set id 1..16"),
+	({"wall_bindings": {"1": 3}, "art_sets": [5, 5, 1]}, "three different sets"),
+])
+def test_art_sets_bad_values_are_refused_by_name_and_nothing_is_written(tmp_path, doc, msg):
+	out = out_dir(tmp_path)
+	with pytest.raises(pf.Refusal, match=msg):
+		gen(make_install(tmp_path), out, manifest=_manifest(tmp_path, doc))
+	assert not out.exists()
+
+
+def test_build_area_without_art_sets_is_the_plain_art_block_header(tmp_path):
+	cells = pf.read_source_block(make_install(tmp_path), 2, 20)["cells"]
+	plain = pf.build_area(cells, None, {}).build()
+	assert plain == pf.build_area(cells, None, {}, None).build()
+	assert bytes(Geo.parse(plain).hdr[4:14]) == bytes(ART_BLOCK)
+	assert pf.binding_sets(None) == (5, 8, 1)
+
+
+def test_build_area_with_art_sets_changes_only_hdr_4_to_6(tmp_path):
+	cells = pf.read_source_block(make_install(tmp_path), 2, 20)["cells"]
+	plain = Geo.parse(pf.build_area(cells, None, {}).build())
+	ch = Geo.parse(pf.build_area(cells, None, {}, (5, 12, 13)).build())
+	assert bytes(ch.hdr[4:7]) == bytes([5, 12, 13])
+	assert ch.hdr[:4] == plain.hdr[:4] and ch.hdr[7:] == plain.hdr[7:]
+	assert ch.map == plain.map and ch.encr == plain.encr and ch.strg == plain.strg
+
+
+# ---- OPT-IN candidate: door flag 2 as passability N (default stays 15) --------------
+
+def _diff_offsets(a: bytes, b: bytes):
+	assert len(a) == len(b)
+	return [i for i in range(len(a)) if a[i] != b[i]]
+
+
+def test_flag2_candidate_changes_only_the_locked_edge_bytes(tmp_path):
+	inst = make_install(tmp_path)
+	d = gen(inst, out_dir(tmp_path, "default"))
+	c = gen(inst, out_dir(tmp_path, "cand"), flag2_passability=2)
+	a = (d["folder"] / "GEO002.DAT").read_bytes()
+	b = (c["folder"] / "GEO002.DAT").read_bytes()
+	assert len(a) == len(b) == GEO_SIZE
+	diffs = _diff_offsets(a, b)
+	# The synthetic map has one door-2 edge (passability 15 by default) and one door-3 edge.
+	assert len(diffs) == 1
+	old, new = a[diffs[0]], b[diffs[0]]
+	assert old >> 4 == 15 and new >> 4 == 2
+	assert old & 15 == new & 15            # the texture nibble is kept
+	assert check_status(c, "geo-matches-built") == "pass"
+	assert check_status(c, "geo-round-trip") == "pass"
+
+
+def test_flag2_default_is_the_same_as_passing_none(tmp_path):
+	inst = make_install(tmp_path)
+	a = gen(inst, out_dir(tmp_path, "a"))
+	b = gen(inst, out_dir(tmp_path, "b"), flag2_passability=None)
+	assert (a["folder"] / "GEO002.DAT").read_bytes() == (b["folder"] / "GEO002.DAT").read_bytes()
+
+
+def test_flag2_candidate_is_echoed_and_default_is_silent(tmp_path):
+	inst = make_install(tmp_path)
+	d = gen(inst, out_dir(tmp_path, "default"))
+	c = gen(inst, out_dir(tmp_path, "cand"), flag2_passability=2)
+	dr = (out_dir(tmp_path, "default") / "loss-report.md").read_text(encoding="utf-8")
+	cr = (out_dir(tmp_path, "cand") / "loss-report.md").read_text(encoding="utf-8")
+	assert "OPT-IN" not in dr and "OPT-IN" not in (out_dir(tmp_path, "default") / "manifest-used.json").read_text(encoding="utf-8")
+	assert "door flag 2 (locked) is encoded as passability 15 (por_map default)" in dr
+	assert "door flag 2 (locked) is encoded as passability 2 (OPT-IN candidate; default 15)" in cr
+	man = (out_dir(tmp_path, "cand") / "manifest-used.json").read_text(encoding="utf-8")
+	assert "candidate (OPT-IN, not the default): door flag 2 written as FRUA passability 2 instead of 15" in man
+	assert c["flag2_passability"] == 2 and d["flag2_passability"] is None
+
+
+@pytest.mark.parametrize("bad", [-1, 16])
+def test_flag2_candidate_out_of_range_is_refused_and_writes_nothing(tmp_path, bad):
+	inst = make_install(tmp_path)
+	out = out_dir(tmp_path, "bad")
+	with pytest.raises(pf.Refusal):
+		gen(inst, out, flag2_passability=bad)
+	assert not out.exists()
+
+
+def test_flag2_cli_option_is_opt_in(tmp_path, capsys):
+	inst = make_install(tmp_path)
+	assert pf.main(["--install", str(inst), "--area", "2", "--block", "20",
+					"--out", str(out_dir(tmp_path, "cli-default"))]) == 0
+	assert pf.main(["--install", str(inst), "--area", "2", "--block", "20",
+					"--out", str(out_dir(tmp_path, "cli-cand")),
+					"--candidate-flag2-passable", "2"]) == 0
+	assert "OPT-IN" not in (out_dir(tmp_path, "cli-default") / "loss-report.md").read_text(encoding="utf-8")
+	assert "OPT-IN" in (out_dir(tmp_path, "cli-cand") / "loss-report.md").read_text(encoding="utf-8")

@@ -398,55 +398,25 @@ def entry_cells_unhooked(checks: list, g: Geo, entry: dict) -> None:
 # The run
 # --------------------------------------------------------------------------
 
-def run(install: Path, table_path: Path, out: Path, start_text: Optional[str] = None,
-		allow_hooked_start: bool = False) -> dict:
-	if allow_hooked_start and start_text is None:
-		raise Refusal("--allow-hooked-start needs --start X,Y,F")
-	try:
-		start = poe.parse_start_arg(start_text)
-	except poe.Refusal as exc:
-		raise Refusal(str(exc))
-	install = Path(install)
-	if not install.is_dir():
-		raise Refusal("--install is not a folder")
-	try:
-		out_dir = pf.check_outdir(install, Path(out))
-	except pf.Refusal as exc:
-		raise Refusal(str(exc))
-	table, by_value = load_table(Path(table_path))
-	plane = install_plane(install)
-	try:
-		census = poe.check_census(census_adapter(table), plane["src"], plane["by_value"])
-	except poe.Refusal as exc:
-		raise Refusal(str(exc))
-
-	# The entry event (128): decoded and recorded, never hooked. Decoded before the base
-	# design is written, so a refusal here leaves no folder behind.
-	entry = entry_event_record(table, by_value, plane["by_value"].get(ENTRY_VALUE, []), install) \
-		if ENTRY_VALUE in plane["by_value"] else None
-
-	# The Tier A base design: tools/por_to_frua.generate, called (area 1, block 18).
-	try:
-		base_ctx = pf.generate(install, out_dir / BASE_DIR, area=AREA, block=BLOCK,
-							   start_text=start_text)
-	except pf.Refusal as exc:
-		raise Refusal(str(exc))
-	base = pte.find_design(out_dir / BASE_DIR)
-	base_geo = Geo.parse(base["files"][base["geo_name"]])
-	existing = pte.existing_content(base_geo, base_geo.strg_read())
-	if existing["events"] or existing["strings"] or existing["hooks"]:
-		raise Refusal("the base design already holds events, strings or hooks")
-
+def decide_values(plane_by_value: dict, by_value: dict) -> list[dict]:
+	"""Decide every nonzero plane-2 value, in observed-value order: {value, cells, decision}.
+	The entry value (128) is decided R_ENTRY; the others by classify()."""
 	decisions = []
-	for v in sorted(plane["by_value"]):
-		cells = plane["by_value"][v]
+	for v in sorted(plane_by_value):
+		cells = plane_by_value[v]
 		if v == ENTRY_VALUE:
 			d = {"decision": R_ENTRY}
 		else:
 			d = classify(v, by_value.get(v))
 		decisions.append({"value": v, "cells": cells, "decision": d})
+	return decisions
 
-	base_bytes = base_geo.build()
+
+def convert_values(install: Path, decisions: list[dict], by_value: dict, table: dict,
+				   base_bytes: bytes) -> dict:
+	"""Place the convertible values on the base GEO bytes, in observed-value order. Returns
+	{"cur", "events", "not_converted", "size_stop"}. Refusals of a decode are recorded per value.
+	Nothing is written."""
 	cur = base_bytes
 	events: list[dict] = []
 	not_converted: list[dict] = []
@@ -512,6 +482,54 @@ def run(install: Path, table_path: Path, out: Path, start_text: Optional[str] = 
 			continue
 		cur = new
 		events.append(event_record(v, cells, ev, s_idx, text, transforms, got, d, entry_row))
+	return {"cur": cur, "events": events, "not_converted": not_converted,
+			"size_stop": size_stop}
+
+
+def run(install: Path, table_path: Path, out: Path, start_text: Optional[str] = None,
+		allow_hooked_start: bool = False) -> dict:
+	if allow_hooked_start and start_text is None:
+		raise Refusal("--allow-hooked-start needs --start X,Y,F")
+	try:
+		start = poe.parse_start_arg(start_text)
+	except poe.Refusal as exc:
+		raise Refusal(str(exc))
+	install = Path(install)
+	if not install.is_dir():
+		raise Refusal("--install is not a folder")
+	try:
+		out_dir = pf.check_outdir(install, Path(out))
+	except pf.Refusal as exc:
+		raise Refusal(str(exc))
+	table, by_value = load_table(Path(table_path))
+	plane = install_plane(install)
+	try:
+		census = poe.check_census(census_adapter(table), plane["src"], plane["by_value"])
+	except poe.Refusal as exc:
+		raise Refusal(str(exc))
+
+	# The entry event (128): decoded and recorded, never hooked. Decoded before the base
+	# design is written, so a refusal here leaves no folder behind.
+	entry = entry_event_record(table, by_value, plane["by_value"].get(ENTRY_VALUE, []), install) \
+		if ENTRY_VALUE in plane["by_value"] else None
+
+	# The Tier A base design: tools/por_to_frua.generate, called (area 1, block 18).
+	try:
+		base_ctx = pf.generate(install, out_dir / BASE_DIR, area=AREA, block=BLOCK,
+							   start_text=start_text)
+	except pf.Refusal as exc:
+		raise Refusal(str(exc))
+	base = pte.find_design(out_dir / BASE_DIR)
+	base_geo = Geo.parse(base["files"][base["geo_name"]])
+	existing = pte.existing_content(base_geo, base_geo.strg_read())
+	if existing["events"] or existing["strings"] or existing["hooks"]:
+		raise Refusal("the base design already holds events, strings or hooks")
+
+	decisions = decide_values(plane["by_value"], by_value)
+	base_bytes = base_geo.build()
+	conv = convert_values(install, decisions, by_value, table, base_bytes)
+	cur, events = conv["cur"], conv["events"]
+	not_converted, size_stop = conv["not_converted"], conv["size_stop"]
 
 	# A start cell that an event hooks would show its text on placement (U2). Refused unless
 	# --allow-hooked-start; the base folder is removed again on refusal.

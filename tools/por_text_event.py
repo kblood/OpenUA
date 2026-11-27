@@ -30,6 +30,10 @@ Inputs
                    (reported). Without it such a string is refused.
   --allow-existing add the event to an area that already has events, strings or
                    cell hooks. Without it such an area is refused.
+  --pic-bindings F OPTIONAL picture binding table (schema openua.pic-bindings; see
+                   tools/gfx_pic_binding.py and docs/gfx-p1-converter-fixes.md). Default: none,
+                   the event has no picture (byte 6 = 0, byte 7 = 0), as before.
+  --frua-install D FRUA install for the stock-id warning only (default: OPENUA_FRUA_DOS if set).
 
 Placement (reused, not re-derived)
   por_map.build_openua_geo writes source cell (x, y) at OpenUA cell(col=y, row=x),
@@ -71,8 +75,9 @@ import por_ecl_strings as ps  # noqa: E402
 import por_ecl_text_diagnostic as diag  # noqa: E402
 import por_map as pm  # noqa: E402
 import por_ram_text_diff as rtd  # noqa: E402
+import gfx_pic_binding as gpb  # noqa: E402
 import por_to_frua as pf  # noqa: E402
-from geo import MAX_EVENTS, STRG_MAX_STR, Geo, GeoError  # noqa: E402
+from geo import ART_PIC_BIT, MAX_EVENTS, STRG_MAX_STR, Geo, GeoError  # noqa: E402
 from por_convert import PorSourceError  # noqa: E402
 from por_map import PorMapError  # noqa: E402
 from por_walls import resolve_archive  # noqa: E402
@@ -376,13 +381,14 @@ def _diff(a: bytes, b: bytes) -> list[int]:
 
 
 def build_geo_bytes(geo: Geo, strings: list[str], text: str, col: int, row: int,
-					ev: int, s_idx: int) -> bytes:
+					ev: int, s_idx: int, picture: int = 0) -> bytes:
 	"""Write the string, the event and the cell hook into `geo`; return its bytes.
-	`strings` is what geo.strg_read() returned, so untouched slots keep SSI's bytes."""
+	`strings` is what geo.strg_read() returned, so untouched slots keep SSI's bytes.
+	picture 0 (default) writes no picture: byte 6 = 0 and byte 7 = 0, as before."""
 	new = list(strings)
 	new[s_idx] = text
 	geo.strg_write(new)                              # preserves untouched slots
-	geo.set_message(ev, text_ids=[s_idx + 1], confirm_mask=CONFIRM_MASK)
+	geo.set_message(ev, text_ids=[s_idx + 1], picture=picture, confirm_mask=CONFIRM_MASK)
 	c = geo.cell(col, row)
 	geo.set_cell(col, row, walls=tuple(c[0:4]), special=ev + 1,
 				 zone=geo.cell_zone(col, row), flags=c[5])
@@ -462,8 +468,31 @@ def readback_checks(src_geo: Geo, src_game: bytes, src_game_name: str,
 	return checks
 
 
+def pic_binding_report(table: dict, res: dict, ev: int, pic: int, src: dict, frua_install) -> dict:
+	"""The report block for --pic-bindings: the table, what was bound, unused rows, warnings."""
+	fi = gpb.stock_install_from_env(frua_install)
+	stock = gpb.stock_pic_ids(fi)
+	if fi is None:
+		note = "no FRUA install given (--frua-install or OPENUA_FRUA_DOS)"
+	elif stock is None:
+		note = "no DISK2 masters under the FRUA install"
+	else:
+		note = ""
+	used = [{"event": ev, "pic": pic, "binding": res["binding"]}] if pic else []
+	return gpb.check_bindings(table, used, stock=stock, stock_note=note,
+							  design_names=list(src["files"].keys()))
+
+
 def run(design: Path, gate_json: Path, install: Path, cell: str, out: Path, *,
-		allow_truncate: bool = False, allow_existing: bool = False) -> dict:
+		allow_truncate: bool = False, allow_existing: bool = False,
+		pic_bindings=None, frua_install=None) -> dict:
+	"""pic_bindings: None (default, no picture), a path to a tools/gfx_pic_binding.py JSON table,
+	or a parsed table. frua_install: the FRUA install for the stock-id check (default: the
+	OPENUA_FRUA_DOS folder when set; otherwise the check is skipped and the report says so)."""
+	try:
+		table = gpb.coerce(pic_bindings)
+	except gpb.Refusal as exc:
+		raise Refusal(str(exc))
 	install = Path(install)
 	if not install.is_dir():
 		raise Refusal("--install is not a folder")
@@ -522,7 +551,12 @@ def run(design: Path, gate_json: Path, install: Path, cell: str, out: Path, *,
 					  % (col, row, geo.cell_special(col, row)))
 	wall_bytes = [geo.cell(col, row)[k] for k in range(4)]
 	try:
-		out_geo = build_geo_bytes(geo, strings, text, col, row, ev, s_idx)
+		res = gpb.resolve(table, text=decoded, event=ev)
+		pic = res["pic"]
+	except gpb.Refusal as exc:
+		raise Refusal(str(exc))
+	try:
+		out_geo = build_geo_bytes(geo, strings, text, col, row, ev, s_idx, picture=pic)
 	except GeoError as exc:
 		raise Refusal("cannot store the string: %s" % exc)
 
@@ -549,6 +583,13 @@ def run(design: Path, gate_json: Path, install: Path, cell: str, out: Path, *,
 				   "detail": "tools/por_dsn_load_smoke verdict %s (%d checks)"
 							 % (smoke["verdict"], len(smoke["checks"])),
 				   "source": "boot.c jt198/jt361 host equivalents"})
+	if pic:
+		ev_bytes = Geo.parse(on_disk[src["geo_name"]]).event(ev)
+		ok_pic = ev_bytes[6] == pic and ev_bytes[7] == ART_PIC_BIT
+		checks.append({"id": "picture-bytes", "status": PASS if ok_pic else FAIL,
+					   "detail": "event %d reads back byte 6 = %d (the picture) and byte 7 = %d "
+								 "(bit 7 = PIC arm)" % (ev, ev_bytes[6], ev_bytes[7]),
+					   "source": "tools/gfx_pic_binding.py; tools/geo.py art_byte_for_picture"})
 	verdict = PASS if all(c["status"] == PASS for c in checks) else FAIL
 
 	doc = build_doc(src=src, gate=gate, sel=sel, chosen=chosen, pay=pay,
@@ -558,6 +599,10 @@ def run(design: Path, gate_json: Path, install: Path, cell: str, out: Path, *,
 					checks=checks, smoke=smoke, verdict=verdict,
 					existing=existing, wall_bytes=wall_bytes,
 					out_files=out_files, gate_name=Path(gate_json).name)
+	if table is not None:
+		doc["pic_binding"] = pic_binding_report(table, res, ev, pic, src, frua_install)
+		if pic:
+			doc["event"]["picture"] = pic
 	(out_dir / REPORT_JSON).write_text(
 		json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 	(out_dir / REPORT_MD).write_text(render_md(doc), encoding="utf-8")
@@ -729,6 +774,15 @@ def render_md(doc: dict) -> str:
 					 % (ch["id"], ch["status"], ch["detail"].replace("|", "/")))
 	lines += ["", "tier-a: %s" % doc["tier_a"], "", "## Limitations", ""]
 	lines += ["- " + t for t in doc["limitations"]]
+	if "pic_binding" in doc:
+		pb = doc["pic_binding"]
+		lines += ["", "## Picture binding (--pic-bindings)", "",
+				  "- table: `%s`, sha256 %s; stock-id check: %s."
+				  % (pb["file"], pb["sha256"], pb["stock_check"]),
+				  "- bound: %s." % (", ".join("event %d -> picture %d" % (b["event"], b["pic"])
+											 for b in pb["bound"]) or "none (no binding matched this event)"),
+				  "- unused rows: %d." % len(pb["unused"])]
+		lines += ["- WARNING: " + w for w in pb["warnings"]]
 	return "\n".join(lines) + "\n"
 
 
@@ -750,11 +804,18 @@ def main(argv: Optional[list] = None) -> int:
 					help="cut a string longer than the FRUA limit (reported)")
 	ap.add_argument("--allow-existing", action="store_true",
 					help="add to an area that already has events, strings or hooks")
+	ap.add_argument("--pic-bindings", metavar="FILE", default=None,
+					help="OPTIONAL picture binding table (schema openua.pic-bindings, see "
+						 "tools/gfx_pic_binding.py). Default: none, no picture.")
+	ap.add_argument("--frua-install", metavar="DIR", default=None,
+					help="FRUA install for the stock-id warning check (read only); default: "
+						 "the OPENUA_FRUA_DOS folder when set, else the check is skipped")
 	args = ap.parse_args(argv)
 	try:
 		doc = run(Path(args.design), Path(args.gate_json), Path(args.install),
 				  args.cell, Path(args.out), allow_truncate=args.allow_truncate,
-				  allow_existing=args.allow_existing)
+				  allow_existing=args.allow_existing, pic_bindings=args.pic_bindings,
+				  frua_install=args.frua_install)
 	except Refusal as exc:
 		print("refused: %s" % exc, file=sys.stderr)
 		return 2

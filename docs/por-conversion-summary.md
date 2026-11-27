@@ -36,7 +36,7 @@ Labels are those of [por-evidence-status.md](por-evidence-status.md). Each bulle
 
 ## 3. What is not done, and why
 
-- **Tier C is not run.** It needs OpenUA built and run in an emulator, plus the Mac release data (`data/work/UnlimitedAdventures.rfork`, see [mac-release.md](mac-release.md)). The plan records that this PC has neither. The checklist is in the pack, not executed.
+- **Tier C is not run.** It needs OpenUA built and run in an emulator. No Mac data is needed or wanted: DOS FRUA data is enough (ADR-0017), and `frua.prg` compiled on this PC on 2026-11-25 (plan T12.29). It has not been run (plan T12.30). The checklist is in the pack, not executed.
 - **The event id to ECL code mapping is unknown.** The 18 events get ids in value order. None is shown to match an id the ECL code uses. ([por-event-conversion-options.md](por-event-conversion-options.md); [por-observed-events.md](por-observed-events.md), "Not established")
 - **Combat, conversation and menu events are converted only as first-screen text.** Value 129 opens a combat screen (an orc group, verified on the original). Value 128 showed an encounter bar in one record, and value 134 shows a conversation prompt in one abnormal record (both hypotheses). The screen flags are labels; the design does not reproduce the encounter. ([por-observed-screen-class.md](por-observed-screen-class.md); rows 46-48)
 - **Wall art is not emitted.** The walls are unverified candidate bindings. Option B has no piece-to-tile model. ([por-wall-art-delivery.md](por-wall-art-delivery.md))
@@ -54,7 +54,7 @@ Labels are those of [por-evidence-status.md](por-evidence-status.md). Each bulle
 
 ## 5. Next steps
 
-1. **Tier C run.** This is the gate for every converter claim. It needs the user's go-ahead, a machine with the OpenUA build tools and the Mac release data, and an emulator run of the pack's checklist. The plan's other options are to stop at Tier A and B, or to run a DOS-side check only (already done). (plan T4.17)
+1. **Tier C run.** This is the gate for every converter claim. It needs the user's go-ahead (including how the copy check is handled, plan T12.30) and an emulator run of the pack's checklist; the DOS-data build compiles on this PC (T12.29). The plan's other options are to stop at Tier A and B, or to run a DOS-side check only (already done). (plan T4.17)
 2. **Wall-art decision.** Choose option A or C, and fix the plan's T4.1 wording to match. This needs the user's decision only; the study recommends A.
 3. **Event count.** Decide how value 147's "(WHAT DO YOU DO?)" fragments count, which settles 18 against 19 events. This is an offline re-run of the existing tools and needs no emulator.
 4. **One pre-registered event-id test.** Either a static rule on the picture match or a live test of the entry flag (not queued). The live test needs the user's approval and a new poke allow-list entry.

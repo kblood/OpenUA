@@ -37,6 +37,20 @@ MAX_CELLS  = MAP_SIZE // CELL_SIZE    # 576  (the design-state cell capacity)
 EVENT_SIZE = 20
 MAX_EVENTS = ENCR_SIZE // EVENT_SIZE  # 100
 
+# Event byte 7 (the "art" byte): bit 7 selects the picture ARM in the engine (boot.c l442e):
+# set = the picture id in byte 6 goes to the PIC slot (PIC%c1%03d.tlb); clear = the SPRIT slot.
+# A picture therefore needs bit 7 set. Bits 0-6 are not used by the setters and stay as given.
+ART_PIC_BIT = 0x80
+PIC_ID_MAX = 239          # ids 240..255 are bigpics, a different path: bit 7 is not set for them
+
+
+def art_byte_for_picture(picture, art_byte=0):
+	"""Byte 7 of an event record that carries `picture` in byte 6: bit 7 set for a pic id
+	(1..239), otherwise the art byte unchanged (no picture: 0 stays 0, byte-identical)."""
+	if 1 <= (picture & 0xff) <= PIC_ID_MAX:
+		return (art_byte & 0x7f) | ART_PIC_BIT
+	return art_byte & 0xff
+
 VERSION_MIN = 100
 VERSION_MAX = 106     # l7226 rejects a HDR whose version word is outside this
 
@@ -296,7 +310,9 @@ class Geo:
                    cond_type=0, cond_param=0, chain=0, once_only=False):
         """Build a Combat event from a list of (monster_id, count) groups (max 6;
         count 1..31, id 1..255). Writes the header + text/picture + monster slots
-        with config-flag bits left zero (normal surprise, near range)."""
+        with config-flag bits left zero (normal surprise, near range).
+        picture 1..239 is a PIC-arm picture: byte 6 = id and byte 7 bit 7 is set
+        (art_byte_for_picture). picture 0 (the default) leaves byte 7 at 0."""
         if len(groups) > 6:
             raise GeoError("at most 6 monster groups")
         o = idx * EVENT_SIZE
@@ -308,6 +324,7 @@ class Geo:
         rec[4] = text_id & 0xff                 # little-endian
         rec[5] = (text_id >> 8) & 0xff
         rec[6] = picture & 0xff
+        rec[7] = art_byte_for_picture(picture, rec[7])
         for s, (mid, count) in enumerate(groups):
             if not (1 <= count <= 31):
                 raise GeoError("group %d count %d out of 1..31" % (s, count))
@@ -510,7 +527,9 @@ class Geo:
     def set_message(self, idx, text_ids, picture=0, sound=0, confirm_mask=0x1f,
                     cond_type=0, cond_param=0, chain=0, once_only=False):
         """Build a Message event from up to 5 STRG text ids. `confirm_mask` bit i
-        pauses for confirm after line i (default: pause after every line)."""
+        pauses for confirm after line i (default: pause after every line).
+        picture 1..239 is a PIC-arm picture: byte 6 = id and byte 7 bit 7 is set
+        (art_byte_for_picture). picture 0 (the default) leaves byte 7 at 0."""
         if len(text_ids) > 5:
             raise GeoError("at most 5 text lines")
         o = idx * EVENT_SIZE
@@ -521,6 +540,7 @@ class Geo:
         rec[3] = chain & 0xff
         rec[4] = confirm_mask & 0xff
         rec[6] = picture & 0xff
+        rec[7] = art_byte_for_picture(picture, rec[7])
         rec[18] = sound & 0xff
         for s, tid in enumerate(text_ids):
             rec[8 + s * 2] = tid & 0xff              # little-endian

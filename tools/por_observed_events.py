@@ -115,7 +115,8 @@ import por_map as pm  # noqa: E402
 import por_ram_text_diff as rtd  # noqa: E402
 import por_text_event as pte  # noqa: E402
 import por_to_frua as pf  # noqa: E402
-from geo import MAX_EVENTS, STRG_BODY_CAP, STRG_MAX_STR, Geo, GeoError  # noqa: E402
+import gfx_pic_binding as gpb  # noqa: E402
+from geo import MAX_EVENTS, STRG_BODY_CAP, STRG_MAX_STR, Geo, GeoError, art_byte_for_picture  # noqa: E402
 
 SCHEMA = "openua.por-observed-events"
 SCHEMA_VERSION = 1
@@ -560,10 +561,12 @@ def decode_string(install: Path, text: str) -> dict:
 # Building the events (through tools/por_text_event.build_geo_bytes)
 # --------------------------------------------------------------------------
 
-def write_event(prev: bytes, text: str, cells: list[tuple[int, int]]) -> tuple[bytes, int, int]:
+def write_event(prev: bytes, text: str, cells: list[tuple[int, int]], picture: int = 0) -> tuple[bytes, int, int]:
 	"""Add one message event with string `text`, hooked on every cell in `cells`
 	(PoR (x, y), written as FRUA (col=y, row=x)). Returns (new GEO bytes, event
-	index, string index). Raises GeoError when a limit is hit; the input is kept."""
+	index, string index). `picture` 0 (default) writes no picture (byte 6 = 0, byte 7 = 0);
+	1..239 writes byte 6 = picture and byte 7 bit 7 (geo.art_byte_for_picture).
+	Raises GeoError when a limit is hit; the input is kept."""
 	g = Geo.parse(prev)
 	strings = g.strg_read()
 	free_s = [i for i, s in enumerate(strings) if not s]
@@ -581,12 +584,12 @@ def write_event(prev: bytes, text: str, cells: list[tuple[int, int]]) -> tuple[b
 		# build_geo_bytes writes the string, the event and one hook; calling it once
 		# per cell rewrites the same string and event each time, so each cell gets
 		# its hook through the same writer.
-		pte.build_geo_bytes(g, g.strg_read(), text, col, row, ev, s_idx)
+		pte.build_geo_bytes(g, g.strg_read(), text, col, row, ev, s_idx, picture=picture)
 	return g.build(), ev, s_idx
 
 
 def write_cell_event(prev: bytes, text: str, cell: tuple[int, int],
-					 s_idx: Optional[int] = None) -> tuple[bytes, int, int]:
+					 s_idx: Optional[int] = None, picture: int = 0) -> tuple[bytes, int, int]:
 	"""Per-cell form: one message event hooked on one cell (PoR (x, y), written as FRUA
 	(col=y, row=x)). When `s_idx` is None the string takes the first free STRG slot;
 	otherwise the event reuses that slot, which already holds `text`. Returns (new GEO
@@ -606,7 +609,32 @@ def write_cell_event(prev: bytes, text: str, cell: tuple[int, int],
 	col, row = y, x
 	if g.cell_special(col, row):
 		raise GeoError("FRUA cell (col %d, row %d) already has an event hook" % (col, row))
-	return pte.build_geo_bytes(g, strings, text, col, row, ev, s_idx), ev, s_idx
+	return pte.build_geo_bytes(g, strings, text, col, row, ev, s_idx, picture=picture), ev, s_idx
+
+
+def _picture_record(pb: dict, text: str) -> dict:
+	"""The `picture` of one event when a binding table is given: the id written (0 = none),
+	the binding index that gave it, and the text key that matched (tools/gfx_pic_binding)."""
+	return {"pic": pb["pic"], "binding": pb["binding"],
+			"byte7": art_byte_for_picture(pb["pic"], 0), "text_key": gpb.norm_text(text)}
+
+
+def picture_checks(out_geo: bytes, events: list[dict]) -> list[dict]:
+	"""With a binding table: every event with a picture reads back byte 6 = pic and byte 7 =
+	128 (bit 7 set, the PIC arm, geo.art_byte_for_picture); every other event slot reads
+	byte 6 = 0 and byte 7 = 0. Read only."""
+	g = Geo.parse(out_geo)
+	bad = []
+	for e in events:
+		want6 = (e.get("picture") or {}).get("pic", 0)
+		want7 = art_byte_for_picture(want6, 0)
+		ev = g.event(e["index"])
+		if ev[6] != want6 or ev[7] != want7:
+			bad.append("event %d: byte 6/7 = %d/%d, want %d/%d"
+					   % (e["index"], ev[6], ev[7], want6, want7))
+	return [{"id": "picture-bytes", "status": PASS if not bad else FAIL,
+			 "detail": "bytes 6/7 of each event slot match the binding table (%d event(s) checked)"
+			 % len(events) + ("; " + "; ".join(bad) if bad else "")}]
 
 
 def string_rows(events: list[dict]) -> dict[int, int]:
@@ -662,18 +690,12 @@ def _diff(a: bytes, b: bytes) -> list[int]:
 	return [i for i, (p, q) in enumerate(zip(a, b)) if p != q]
 
 
-def verify(folder: Path, base_files: dict, geo_name: str, game_name: str,
-		   events: list[dict], base_geo: Geo, base_verdict: str, smoke: dict, *,
-		   start: Optional[tuple[int, int, int]] = None,
-		   base_start_check: Optional[dict] = None) -> list[dict]:
+def geo_event_checks(out_geo: bytes, base_geo: Geo, events: list[dict],
+					base_verdict: str) -> list[dict]:
+	"""Tier A checks on ONE GEO file that carries observed events, against the Tier A base
+	GEO it was built from: round trip, HDR, the MAP and ENCR change sets, the events and the
+	STRG text, the hooks, and the limits. Read only; returns check dicts (no loader smoke)."""
 	checks: list[dict] = []
-	on_disk = {p.name: p.read_bytes() for p in sorted(folder.iterdir()) if p.is_file()}
-	expected = sorted([game_name, geo_name])
-	_check(checks, "files-exact", sorted(on_disk) == expected,
-		   "folder holds %s" % ", ".join(sorted(on_disk)))
-	_check(checks, "game001-unchanged", on_disk.get(game_name) == base_files[game_name],
-		   "%s is a byte copy of the Tier A base design" % game_name)
-	out_geo = on_disk.get(geo_name, b"")
 	g = Geo.parse(out_geo)
 	_check(checks, "geo-round-trip", g.build() == out_geo,
 		   "geo.Geo.parse then build() reproduces the GEO on disk")
@@ -730,10 +752,27 @@ def verify(folder: Path, base_files: dict, geo_name: str, game_name: str,
 		   len(events) <= MAX_EVENTS and body <= STRG_BODY_CAP,
 		   "events %d of %d; packed string bytes %d of %d"
 		   % (len(events), MAX_EVENTS, body, STRG_BODY_CAP))
+	return checks
+
+
+def verify(folder: Path, base_files: dict, geo_name: str, game_name: str,
+		   events: list[dict], base_geo: Geo, base_verdict: str, smoke: dict, *,
+		   start: Optional[tuple[int, int, int]] = None,
+		   base_start_check: Optional[dict] = None) -> list[dict]:
+	checks: list[dict] = []
+	on_disk = {p.name: p.read_bytes() for p in sorted(folder.iterdir()) if p.is_file()}
+	expected = sorted([game_name, geo_name])
+	_check(checks, "files-exact", sorted(on_disk) == expected,
+		   "folder holds %s" % ", ".join(sorted(on_disk)))
+	_check(checks, "game001-unchanged", on_disk.get(game_name) == base_files[game_name],
+		   "%s is a byte copy of the Tier A base design" % game_name)
+	out_geo = on_disk.get(geo_name, b"")
+	checks.extend(geo_event_checks(out_geo, base_geo, events, base_verdict))
 	_check(checks, "loader-smoke", smoke["verdict"] == PASS,
 		   "tools/por_dsn_load_smoke verdict %s (%d checks)"
 		   % (smoke["verdict"], len(smoke["checks"])))
 	if start is not None:
+		g = Geo.parse(out_geo)
 		_start_checks(checks, on_disk, game_name, geo_name, g, start, base_start_check)
 	return checks
 
@@ -807,53 +846,25 @@ def start_cell_record(src: dict, start: tuple[int, int, int], base_ctx: dict,
 					   else "start cell unhooked")}
 
 
-def run(install: Path, table_path: Path, out: Path, sharing: str = SHARED,
-		start_text: Optional[str] = None, allow_hooked_start: bool = False,
-		screen_class_path: Optional[Path] = None, pictures_path: Optional[Path] = None) -> dict:
-	if sharing not in SHARING_MODES:
-		raise Refusal("--sharing must be one of: %s" % ", ".join(SHARING_MODES))
-	if allow_hooked_start and start_text is None:
-		raise Refusal("--allow-hooked-start needs --start X,Y,F")
-	start = parse_start_arg(start_text)
-	install = Path(install)
-	if not install.is_dir():
-		raise Refusal("--install is not a folder")
-	try:
-		out_dir = pf.check_outdir(install, Path(out))
-	except pf.Refusal as exc:
-		raise Refusal(str(exc))
-	table, block = load_table(Path(table_path))
-	# Read and validated before anything is written, so a refused JSON leaves no folder.
-	screen = load_screen_class(Path(screen_class_path)) if screen_class_path is not None else None
-	pictures = load_pictures(Path(pictures_path)) if pictures_path is not None else None
-	plane = install_plane2(install)
-	census = check_census(block, plane["src"], plane["by_value"])
-	table_by_value = {int(e["value"]): e for e in block["values"]}
-
-	# The Tier A base design: tools/por_to_frua.generate, called, not copied. The start
-	# (if any) is validated and built there: enclosed, off-grid and bad-facing starts are
-	# refused by it, before anything is written.
-	try:
-		base_ctx = pf.generate(install, out_dir / BASE_DIR, area=AREA, block=BLOCK,
-							   start_text=start_text)
-	except pf.Refusal as exc:
-		raise Refusal(str(exc))
-	base = pte.find_design(out_dir / BASE_DIR)
-	base_geo = Geo.parse(base["files"][base["geo_name"]])
-	existing = pte.existing_content(base_geo, base_geo.strg_read())
-	if existing["events"] or existing["strings"] or existing["hooks"]:
-		raise Refusal("the base design already holds events, strings or hooks")
-
-	# Decide every nonzero plane-2 value, in observed-value order.
+def decide_values(plane_by_value: dict, table_by_value: dict) -> list[dict]:
+	"""Decide every nonzero plane-2 value, in observed-value order: {value, cells, decision}."""
 	decisions = []
-	for v in sorted(plane["by_value"]):
-		cells = plane["by_value"][v]
+	for v in sorted(plane_by_value):
+		cells = plane_by_value[v]
 		d = classify(table_by_value.get(v))
 		decisions.append({"value": v, "cells": cells, "decision": d})
+	return decisions
 
+
+def convert_values(install: Path, decisions: list[dict], table_by_value: dict,
+				   base_bytes: bytes, sharing: str = SHARED, pic_table: Optional[dict] = None) -> dict:
+	"""Place the convertible values on the base GEO bytes, in observed-value order (shared or
+	per-cell). Returns {"cur", "events", "not_converted", "size_stop"}. Nothing is written.
+	`pic_table` (optional, tools/gfx_pic_binding.load_bindings): a message whose text has a
+	binding gets byte 6 = its pic and byte 7 bit 7, and its record gains `picture`. None (the
+	default) = no picture anywhere, byte-identical to the earlier output."""
 	# Decode each convertible string from the install, then place them in order. The
 	# first value that does not fit stops the sequence; every later one is reported.
-	base_bytes = base_geo.build()
 	cur = base_bytes
 	events: list[dict] = []
 	not_converted: list[dict] = []
@@ -890,17 +901,20 @@ def run(install: Path, table_path: Path, out: Path, sharing: str = SHARED,
 			not_converted.append({"value": v, "cells": len(cells), "reason": R_SIZE,
 								  "detail": str(exc)})
 			continue
+		pb = gpb.resolve(pic_table, text=text) if pic_table is not None else {"pic": 0, "binding": None}
 		if sharing == SHARED:
 			try:
-				new, ev, s_idx = write_event(cur, text, cells)
+				new, ev, s_idx = write_event(cur, text, cells, pb["pic"])
 			except GeoError as exc:
 				size_stop = {"value": v, "detail": str(exc)}
 				not_converted.append({"value": v, "cells": len(cells), "reason": R_SIZE,
 									  "detail": str(exc)})
 				continue
 			cur = new
-			events.append(event_record(v, cells, ev, s_idx, text, transforms, got, d,
-									   table_by_value))
+			rec = event_record(v, cells, ev, s_idx, text, transforms, got, d, table_by_value)
+			if pic_table is not None:
+				rec["picture"] = _picture_record(pb, text)
+			events.append(rec)
 			continue
 		# Per-cell: one event per hooked cell, in (y, x) order within the value. The
 		# value's string is written once (the first cell takes the slot; later cells reuse it).
@@ -913,15 +927,75 @@ def run(install: Path, table_path: Path, out: Path, sharing: str = SHARED,
 									  % MAX_EVENTS})
 				break
 			try:
-				new, ev, s_idx = write_cell_event(cur, text, cell, s_idx)
+				new, ev, s_idx = write_cell_event(cur, text, cell, s_idx, pb["pic"])
 			except GeoError as exc:
 				size_stop = {"value": v, "detail": str(exc)}
 				not_converted.append({"value": v, "cells": left, "reason": R_SIZE,
 									  "detail": str(exc)})
 				break
 			cur = new
-			events.append(event_record(v, [cell], ev, s_idx, text, transforms, got, d,
-									   table_by_value))
+			rec = event_record(v, [cell], ev, s_idx, text, transforms, got, d, table_by_value)
+			if pic_table is not None:
+				rec["picture"] = _picture_record(pb, text)
+			events.append(rec)
+	return {"cur": cur, "events": events, "not_converted": not_converted,
+			"size_stop": size_stop}
+
+
+def _load_pic_table(path: Optional[Path]) -> Optional[dict]:
+	"""tools/gfx_pic_binding.load_bindings, with its refusal reported as this tool's Refusal."""
+	if path is None:
+		return None
+	try:
+		return gpb.load_bindings(path)
+	except gpb.Refusal as exc:
+		raise Refusal(str(exc))
+
+
+def run(install: Path, table_path: Path, out: Path, sharing: str = SHARED,
+		start_text: Optional[str] = None, allow_hooked_start: bool = False,
+		screen_class_path: Optional[Path] = None, pictures_path: Optional[Path] = None,
+		pic_bindings_path: Optional[Path] = None) -> dict:
+	if sharing not in SHARING_MODES:
+		raise Refusal("--sharing must be one of: %s" % ", ".join(SHARING_MODES))
+	if allow_hooked_start and start_text is None:
+		raise Refusal("--allow-hooked-start needs --start X,Y,F")
+	start = parse_start_arg(start_text)
+	install = Path(install)
+	if not install.is_dir():
+		raise Refusal("--install is not a folder")
+	try:
+		out_dir = pf.check_outdir(install, Path(out))
+	except pf.Refusal as exc:
+		raise Refusal(str(exc))
+	table, block = load_table(Path(table_path))
+	# Read and validated before anything is written, so a refused JSON leaves no folder.
+	screen = load_screen_class(Path(screen_class_path)) if screen_class_path is not None else None
+	pictures = load_pictures(Path(pictures_path)) if pictures_path is not None else None
+	pic_table = _load_pic_table(pic_bindings_path)
+	plane = install_plane2(install)
+	census = check_census(block, plane["src"], plane["by_value"])
+	table_by_value = {int(e["value"]): e for e in block["values"]}
+
+	# The Tier A base design: tools/por_to_frua.generate, called, not copied. The start
+	# (if any) is validated and built there: enclosed, off-grid and bad-facing starts are
+	# refused by it, before anything is written.
+	try:
+		base_ctx = pf.generate(install, out_dir / BASE_DIR, area=AREA, block=BLOCK,
+							   start_text=start_text)
+	except pf.Refusal as exc:
+		raise Refusal(str(exc))
+	base = pte.find_design(out_dir / BASE_DIR)
+	base_geo = Geo.parse(base["files"][base["geo_name"]])
+	existing = pte.existing_content(base_geo, base_geo.strg_read())
+	if existing["events"] or existing["strings"] or existing["hooks"]:
+		raise Refusal("the base design already holds events, strings or hooks")
+
+	decisions = decide_values(plane["by_value"], table_by_value)
+	conv = convert_values(install, decisions, table_by_value, base_geo.build(), sharing,
+						  pic_table=pic_table)
+	cur, events = conv["cur"], conv["events"]
+	not_converted, size_stop = conv["not_converted"], conv["size_stop"]
 
 	# A start cell that an event hooks would show its text on placement (see
 	# docs/por-frua-event-hook.md, U2). Refused unless --allow-hooked-start. The base
@@ -954,6 +1028,11 @@ def run(install: Path, table_path: Path, out: Path, sharing: str = SHARED,
 	checks = verify(folder, base["files"], base["geo_name"], base["game_name"], events,
 					base_geo, base_ctx["verdict"], smoke, start=start,
 					base_start_check=base_start_check)
+	pic_used = []
+	if pic_table is not None:
+		checks = checks + picture_checks(cur, events)
+		pic_used = [{"event": e["index"], "pic": e["picture"]["pic"], "binding": e["picture"]["binding"]}
+					for e in events if e["picture"]["pic"]]
 	verdict = tier_verdict(checks)
 	screen_doc = None
 	if screen is not None:
@@ -978,6 +1057,12 @@ def run(install: Path, table_path: Path, out: Path, sharing: str = SHARED,
 					smoke=smoke, verdict=verdict, out_files=out_files,
 					decisions=decisions, base_geo=base_geo, sharing=sharing,
 					start_cell=start_cell, screen_doc=screen_doc, picture_doc=picture_doc)
+	if pic_table is not None:
+		# Only with --pic-bindings: the report of the binding table against this run (the
+		# output without it has no such key).
+		doc["pic_bindings"] = gpb.check_bindings(
+			pic_table, used=pic_used, stock=gpb.stock_pic_ids(gpb.stock_install_from_env()),
+			stock_note="no FRUA install (set OPENUA_FRUA_DOS)", design_names=list(out_files))
 	(out_dir / OUT_JSON).write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n",
 									encoding="utf-8")
 	(out_dir / OUT_MD).write_text(render_md(doc), encoding="utf-8")
@@ -1296,12 +1381,19 @@ def main(argv: Optional[list] = None) -> int:
 						 " schema openua.por-event-picture-match). Adds each event's observed "
 						 "picture and one loss-report line per event with a picture (a hint "
 						 "only); omitted = no pictures, as before")
+	ap.add_argument("--pic-bindings", metavar="JSON", default=None,
+					help="optional picture binding table (schema openua.pic-bindings v1, "
+						 "tools/gfx_pic_binding.py; docs/gfx-p1-converter-fixes.md). A message "
+						 "whose text is bound gets byte 6 = pic and byte 7 = 128 (the PIC arm). "
+						 "Stock-id and per-id-file warnings go in the report. Omitted = no "
+						 "picture, byte-identical to before")
 	args = ap.parse_args(argv)
 	try:
 		doc = run(Path(args.install), Path(args.table), Path(args.out), sharing=args.sharing,
 				  start_text=args.start, allow_hooked_start=args.allow_hooked_start,
 				  screen_class_path=Path(args.screen_class) if args.screen_class else None,
-				  pictures_path=Path(args.pictures) if args.pictures else None)
+				  pictures_path=Path(args.pictures) if args.pictures else None,
+				  pic_bindings_path=Path(args.pic_bindings) if args.pic_bindings else None)
 	except Refusal as exc:
 		print("refused: %s" % exc, file=sys.stderr)
 		return 2

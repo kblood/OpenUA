@@ -63,12 +63,14 @@ EXPECTED_TOOLS = [
 	"por_wheel_dataflow_probe", "por_wheel_prompt_probe", "por_observed_text_table",
 	"por_observed_text_table_a1",
 	"por_entry_flag_finder",
-	"por_observed_events", "por_observed_events_a1", "por_orientation_check", "por_label_mirror_check",
+	"por_observed_events", "por_observed_events_a1", "por_event_id_order_test", "por_orientation_check", "por_label_mirror_check",
 	"por_observed_screen_class", "por_status_snapshot", "por_ceiling_event_link",
 	"por_event_prelude_compare", "por_event_picture_match",
 	"por_setup_monster_picture_rule", "por_event_picture_match_failed",
 	"por_event_t97_check", "por_abnormal_shot_owner",
 	"por_abnormal_consumers_audit",
+	"por_ecl_cell_dispatch", "por_ecl_cell_flow", "por_encounter_events", "por_frua_dos", "por_frua_event_census", "por_game_module", "por_monster_area_map", "por_newphlan_events", "por_opcode_coverage", "por_random_encounters", "por_route_compare", "por_slice_build", "por_slice_route", "por_transition_candidates", "por_transition_events", "por_wallset_match",
+	"por_coverage_report", "por_locked_door_census", "por_static_text_events",
 ]
 
 

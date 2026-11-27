@@ -543,8 +543,11 @@ def _ssi_areas(limit=None):
     Excludes anything under a design we generate ourselves — those were written
     by this encoder and would make the oracle circular again."""
     import glob
+    # TGALLMAP.DSN is written by tools/por_geo_all_map_group.py. The 2026-11-19
+    # prune left only OpenUA-generated areas under data/work, so without it the
+    # "at least 20 areas" guard below passes on circular input.
     ours = ("GENAREA.DSN", "KOBOLD.DSN", "INNTAV.DSN", "TEMPLE.DSN",
-            "WALKTEST.DSN", "TEXTTEST.DSN")
+            "WALKTEST.DSN", "TEXTTEST.DSN", "TGALLMAP.DSN")
     out = []
     for p in sorted(glob.glob(os.path.join(_REPO, "data", "work", "**",
                                            "GEO*.DAT"), recursive=True)):
