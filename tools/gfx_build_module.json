@@ -243,7 +243,12 @@
   },
   "combat": {
     "monster_map": "data/work/por-monster-area-map/run2/monster-area-map.json",
-    "encounters": "data/work/por-slice/run-corrected/encounters/encounter-events.json"
+    "encounters": "data/work/por-slice/run-corrected/encounters/encounter-events.json",
+    "dungcom": {
+      "variant": "swap",
+      "sets": [1, 2, 3, 4, 5],
+      "note": "G-ART D5b (docs/gfx-d5b-dungcom-dos.md): PoR tile index 0 -> entry 8 (dark grey), 8 -> entry 0 (black), 7 and 15 unchanged; the room's palette item 0 is the stock one (no root palette write). Sets 2-5 get the same tiles (ASSUME: no converted encounter asks them; set 1 is the only one observed, from the module header id)."
+    }
   },
   "pictures": {
     "observed": "data/work/por-observed-events/area2-b20/observed-events.json",

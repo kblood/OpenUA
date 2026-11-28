@@ -73,6 +73,7 @@ TOOL_FILES = (
 	"tools/gfx_dos_backdrop.py",
 	"tools/gfx_p3_inventory.py",
 	"tools/gfx_combat_pack.py",
+	"tools/gfx_dungcom_pack.py",
 	"tools/gfx_p3_palette_plan.py",
 	"tools/gfx_p2_event_pictures.py",
 	"tools/gfx_pic_binding.py",
@@ -92,6 +93,7 @@ import gfx_dos_tlb as dt  # noqa: E402
 import gfx_dos_backdrop as db  # noqa: E402
 import gfx_p3_inventory as p3i  # noqa: E402
 import gfx_combat_pack as cp  # noqa: E402
+import gfx_dungcom_pack as dcp  # noqa: E402
 import gfx_p3_palette_plan as ppl  # noqa: E402
 import gfx_p2_event_pictures as p2  # noqa: E402
 import gfx_pack_dos as pk  # noqa: E402
@@ -173,6 +175,11 @@ def load_config(path: Path) -> dict:
 	for sect in ("walls", "backdrop", "combat", "pictures"):
 		if not isinstance(cfg.get(sect), dict):
 			raise Refusal("config section %r is missing" % sect)
+	dc = cfg["combat"].get("dungcom")
+	if not isinstance(dc, dict) or dc.get("variant") not in dcp.TILE_VARIANTS:
+		raise Refusal("combat.dungcom.variant must be one of %s" % sorted(dcp.TILE_VARIANTS))
+	if list(dc.get("sets", [])) != [1, 2, 3, 4, 5]:
+		raise Refusal("combat.dungcom.sets must be [1, 2, 3, 4, 5] (the five DungCom sets, DUNG1001..1005)")
 	if cfg["walls"].get("bearing") != "region0":
 		raise Refusal("walls.bearing must be region0 (the only bearing the DOS-observed builds used)")
 	return cfg
@@ -350,6 +357,15 @@ def step_combat(ctx: Ctx) -> None:
 	print("combat: gfx_combat_pack --inventory (P3 palette plan, CPIC files)")
 	_need(cp.main(["--inventory", str(inv_dir / "inventory.json"), "--install", str(ctx.pool),
 	               "--stock-dir", str(ctx.disk2), "--out", str(cpic)]), "gfx_combat_pack")
+	# G-ART D5b: the combat-room tiles (DUNG1001..1005, design-local). Only the perid-tiles are packaged; the
+	# palette/ and probe/ outputs of the pack are not used by the build.
+	dc = ctx.cfg["combat"]["dungcom"]
+	dout = ctx.build("combat", "dungcom")
+	print("combat: gfx_dungcom_pack variant %s (DUNG1001..1005 design-local tiles)" % dc["variant"])
+	try:
+		dcp.build(ctx.pool, ctx.disk2, dout, variant=dc["variant"])   # ctx.pool = the POOLRAD folder (DUNGCOM.DAX)
+	except dcp.Refusal as e:
+		raise Refusal("gfx_dungcom_pack: %s" % e)
 
 
 def step_pictures(ctx: Ctx) -> None:
@@ -440,6 +456,7 @@ def _copy_named(src: Path, dst: Path, pattern: str) -> List[str]:
 def step_package(ctx: Ctx) -> None:
 	dl = ctx.build("design-local")
 	combat = _copy_named(ctx.build("combat", "cpic"), dl / "common", r"CPIC1\d+\.TLB")
+	dung = _copy_named(ctx.build("combat", "dungcom", "perid-tiles"), dl / "common", r"DUNG100[1-5]\.TLB")
 	pics = _copy_named(ctx.build("pictures", "p2"), dl / "common", r"PIC[A-Z]1\d+\.TLB")
 	for a in ctx.areas:
 		_copy_named(ctx.build("walls", "area%d" % a, "perid"), dl / ("area%d" % a), r"8x8d10\d\d\.ctl")
@@ -462,10 +479,10 @@ def step_package(ctx: Ctx) -> None:
 		sp.write_text(json.dumps(spec, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 		print("package area %d: gfx_pack_dos" % a)
 		pk.build(sp, ctx.disk2, ctx.build("packs", "area%d-level" % a))
-	write_readme(ctx, combat, pics)
+	write_readme(ctx, combat, pics, dung)
 
 
-def write_readme(ctx: Ctx, combat: List[str], pics: List[str]) -> None:
+def write_readme(ctx: Ctx, combat: List[str], pics: List[str], dung: Sequence[str] = ()) -> None:
 	da = int(ctx.cfg["pictures"]["design_area"])
 	found = sorted(q.name for q in ctx.build("design", "area%d" % da).glob("*.DSN")) if ctx.build("design", "area%d" % da).is_dir() else []
 	da_name = found[0] if found else ctx.cfg["pictures"]["design_folder"]
@@ -480,14 +497,15 @@ def write_readme(ctx: Ctx, combat: List[str], pics: List[str]) -> None:
 	         "3. The root pack is the only part DOS reads from DISK2\\ for walls, backdrop and the combat palette "
 	         "(walls and backdrop: OBSERVED; the palette: HYPOTHESIS, not run).", "",
 	         "## DOS: design folder (event pictures and monsters)", "",
-		         "Copy `design-local/common/*` (CPIC1<id>.TLB monsters, PIC<letter>1<id>.TLB event pictures) into the "
+		         "Copy `design-local/common/*` (CPIC1<id>.TLB monsters, PIC<letter>1<id>.TLB event pictures, "
+		         "DUNG100<set>.TLB combat-room tiles, %d files) into the " % len(dung) +
 		         "module design folder that uses them. For area %d that is `design/area%d/%s/` (GAME001.DAT and "
 		         "GEO%03d.DAT with the picture bindings applied; copy the whole folder). "
 		         "DOS does not read the `.ctl` wall files from a design folder, so do not expect `design-local/area<N>/` "
 		         "to change DOS walls." % (da, da, da_name, da),
 	         "", "## OpenUA: design-local", "",
 	         "`design-local/area<N>/8x8d101<4|5|6>.ctl` are the area's three wall sets (per-id overrides, ADR-0011). "
-	         "`design-local/common/` holds the CPIC and PIC files. Copy them into the area's design folder "
+	         "`design-local/common/` holds the CPIC, PIC and DUNG room-tile files. Copy them into the area's design folder "
 	         "(`POR<M>B<block>.DSN`). Nothing here replaces a stock file in OpenUA's own assets.", "",
 	         "## Contents", "",
 	         "- `walls/area<N>/`: perid/*.ctl, 8X8DC.TLB (the three sets), manifest.json, build.json, coverage.md",
@@ -495,7 +513,8 @@ def write_readme(ctx: Ctx, combat: List[str], pics: List[str]) -> None:
 	         "palette-patch.json, report.json)",
 	         "- `pictures/p2/`: PIC*.TLB, bindings.json, plan.json; `design/area<M>/`: the design variant",
 	         "- `packs/area<N>-level/`: install.ps1, restore.ps1, MANIFEST.json, DISK2\\ files (only the replaced ones)",
-	         "- `design-local/`: common/ (%d CPIC, %d PIC), area<N>/ (per-id wall .ctl)" % (len(combat), len(pics)),
+	         "- `design-local/`: common/ (%d CPIC, %d PIC, %d DUNG room tiles), area<N>/ (per-id wall .ctl)"
+	         % (len(combat), len(pics), len(dung)),
 	         ""]
 	(ctx.out / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
