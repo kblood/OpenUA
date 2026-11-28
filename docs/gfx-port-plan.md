@@ -82,3 +82,15 @@ These are study and converter results, not port results (`playable: false` throu
   sections 5 and 6).
 - **Engine behaviour with partial piece sets.** A partial whole-file library blanks the omitted sets by static
   reading (`docs/gfx-frua-target-formats.md`, section 3). No runtime test has been run.
+
+## Status 2026-11-28 (combat room, title, portrait in DOS FRUA)
+
+Recorded in `docs/por-conversion-plan.md` T15.16-T15.20. Labels: OBSERVED = seen on a DOS screenshot; MEAS = measured on the files; HYPOTHESIS = not settled.
+
+- **Combat room tiles (OBSERVED).** `DUNG1001.TLB` in the design folder draws PoR's combat room. The tile payload is planar by 4. The 0 and 8 palette entries are swapped for tiles (the 'swap' variant): with the identity map the field draws black, and with the swap it draws dark grey, which is closer to PoR's screen (82 % against 59 % of the box; the proportions still differ). Sets 2-5 reuse the same tiles (ASSUME; only set 1 is seen). `docs/gfx-d5-dungcom.md`, `docs/gfx-d5b-dungcom-dos.md`, `docs/gfx-d5c-combat-palette.md`.
+- **Monster colours (MEAS).** The green figures in the swap runs are the PoR orc (`CPIC1003`), not stock monsters. Stock monsters are root `CPIC.TLB` (sha 425db34d). Whether the orc's colours come from its own palette or the root patch is not separated (HYPOTHESIS).
+- **Title (OBSERVED).** PoR's title block (set 1 of `TITLE.TLB`) replaces the boot art in the work copy. It is a root file, so it belongs in the DOS root package, not in a design folder. `docs/gfx-d5d-title-portrait-dos.md`.
+- **Portrait (OBSERVED).** The HEAD-over-BODY composite (`PICF1233`/`PICF1235`) draws on its event (text 131, the man with the pen). The earlier failure was a wrong event index (0-based 17 fires; the D5d binding used 2 and 18), not the file. `docs/gfx-d5e-portrait-cause.md`. Palette by eye only; the woman (text 136) is not tested.
+- **Tool gap.** `tools/por_slice_route.py` cannot replay the stored orc route on the walls build (it refuses at key 2). Runs start on the event hook instead. Not fixed.
+
+Still open for G-ART: party icons (CBODY), item icons (no FRUA slot), sprites, other monsters in DOS, combat sets 2-5 in DOS, the orc palette question above, and the area-7 wall residual.
