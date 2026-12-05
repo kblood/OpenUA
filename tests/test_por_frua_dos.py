@@ -323,7 +323,8 @@ def test_start_launches_once_with_work_conf_and_writes_record(tree):
     argv = call["argv"]
     assert argv[0] == str(tree["dbx"] / "dosbox-x.exe")
     assert argv[1:3] == ["-conf", str(tree["work"] / frua.CONF_NAME)]
-    assert "-set" not in argv and not any("gamelink" in a.lower() for a in argv)
+    sets = [argv[i + 1] for i, a in enumerate(argv) if a == "-set"]
+    assert sets == ["sdl output=gamelink", "sdl gamelink master=true"]
     assert "-noconsole" in argv and call["visible"] is False
     assert call["env"].get("SDL_VIDEODRIVER") == "dummy"
     record = json.loads((tree["dbx"] / "run" / "pid.json").read_text(encoding="utf-8"))
@@ -513,6 +514,40 @@ def test_keys_refuse_a_record_that_is_not_ours(tree, monkeypatch):
     rc = frua.main(["keys", "enter", "--out", str(tree["work"])],
                    dbx_dir=tree["dbx"], data_root=tree["data"], lister=lambda: [])
     assert rc == 2 and calls == []
+
+
+def _record_gamelink(monkeypatch):
+    calls = []
+
+    def fake_main(argv=None):
+        calls.append(list(argv))
+        return 0
+    monkeypatch.setattr(frua.gl, "main", fake_main)
+    return calls
+
+
+def _write_headless_record(tree, pid=4242):
+    _write_our_record(tree, pid)
+    path = tree["dbx"] / "run" / "pid.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["visible"] = False
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+
+def test_headless_screenshot_and_keys_go_through_gamelink(tree, monkeypatch):
+    assert _prepare(tree) == 0
+    _write_headless_record(tree)
+    gl_calls = _record_gamelink(monkeypatch)
+    ui_calls = _record_ui(monkeypatch)
+    out = tree["tmp"] / "shot.png"
+    assert frua.main(["screenshot", str(out), "--out", str(tree["work"])],
+                     dbx_dir=tree["dbx"], data_root=tree["data"], lister=lambda: []) == 0
+    assert frua.main(["keys", "t", "enter", "--hold-ms", "100", "--pace-ms", "250",
+                      "--out", str(tree["work"])],
+                     dbx_dir=tree["dbx"], data_root=tree["data"], lister=lambda: []) == 0
+    assert ui_calls == []
+    assert gl_calls == [["--pid", "4242", "screenshot", str(out)],
+                        ["--pid", "4242", "press", "t", "enter", "--hold", "0.1", "--pace", "0.25"]]
 
 
 # ---------------------------------------------------------------- argv and guards

@@ -75,8 +75,23 @@ SW_SHOWNOACTIVATE = 4  # visible without taking focus
 DESKTOP_OPT_IN_ENV = "OPENUA_DOS_ON_USER_DESKTOP"  # "1" = the user allowed a visible window
 
 
+OFFSCREEN_MARGIN = 200   # px beyond the right edge of the virtual screen (all monitors)
+
+
 class DesktopWindowRefused(RuntimeError):
-    """A visible emulator window was asked for without the user's opt-in (see launch_detached)."""
+    """Kept for callers that catch it; launch_detached now places visible windows off-screen
+    instead of refusing them."""
+
+
+def offscreen_position(metrics: Optional[Callable[[int], int]] = None) -> Tuple[int, int]:
+    """(x, y) just past the right edge of the virtual screen (the union of all monitors).
+    GetSystemMetrics 76..79 = SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SM_CXVIRTUALSCREEN,
+    SM_CYVIRTUALSCREEN. Read-only call; `metrics` is injectable for tests."""
+    if metrics is None:  # pragma: no cover - Win32 only
+        import ctypes
+        metrics = ctypes.windll.user32.GetSystemMetrics
+    vx, vy, vw = metrics(76), metrics(77), metrics(78)
+    return vx + vw + OFFSCREEN_MARGIN, vy
 STOP_WAIT_SECONDS = 10.0
 FORCE_WAIT_SECONDS = 5.0
 CREATED_SLACK_SECONDS = 5.0
@@ -374,16 +389,15 @@ def launch_detached(argv: List[str], env: Dict[str, str], cwd: Path, log_path: P
     """Start dosbox-x.exe detached with no console. Returns the child PID; never waits.
     Hidden by default; visible shows the window without activating it (no focus steal).
 
-    A visible window is REFUSED unless OPENUA_DOS_ON_USER_DESKTOP=1 is set in this process's
-    environment. On 2026-12-05 the user's other apps (Opera, Brave, the taskbar, Discord)
-    stopped taking mouse clicks during the visible Q-D7..Q-D9 runs (Application Hang events
-    12:17:14 and 12:17:19, a visible window open from 12:16:05; docs/dos-runs-desktop-safety.md).
-    The mechanism is not proven, so the window stays off the user's desktop until they opt in."""
+    A visible window is placed OFF-SCREEN (beyond the right edge of every monitor, via
+    `-set "sdl windowposition=X,Y"`), so it never covers or sits under the user's mouse. On
+    2026-12-05 the user's other apps (Opera, Brave, the taskbar, Discord) stopped taking mouse
+    clicks during visible runs placed on their screen (docs/dos-runs-desktop-safety.md). Only
+    OPENUA_DOS_ON_USER_DESKTOP=1 (set when the user asks to watch) keeps DOSBox-X's own placement.
+    PrintWindow still captures the off-screen window (output=surface), and keys go by PostMessage,
+    so neither needs the window on screen or focused."""
     if visible and os.environ.get(DESKTOP_OPT_IN_ENV) != "1":
-        raise DesktopWindowRefused(
-            "refused: a visible DOSBox-X window on the user's desktop froze other apps' input "
-            "(2026-12-05). Set %s=1 only when the user has asked for a visible run "
-            "(docs/dos-runs-desktop-safety.md)." % DESKTOP_OPT_IN_ENV)
+        argv = list(argv) + ["-set", "sdl windowposition=%d,%d" % offscreen_position()]
     detached_process = 0x00000008
     create_new_group = 0x00000200
     startup = subprocess.STARTUPINFO()

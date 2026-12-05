@@ -584,17 +584,28 @@ def test_launch_detached_visible_uses_show_noactivate_and_hidden_uses_sw_hide(tm
     assert seen[0]["startupinfo"].wShowWindow == run.SW_SHOWNOACTIVATE == 4
     assert seen[1]["startupinfo"].wShowWindow == run.SW_HIDE == 0
 
-def test_launch_detached_refuses_visible_without_opt_in(tmp_path, monkeypatch):
-    """2026-12-05: a visible window froze the user's other apps; no window without the opt-in."""
-    started = []
-    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: started.append(a))
+def test_launch_detached_puts_visible_window_off_screen(tmp_path, monkeypatch):
+    """2026-12-05: visible windows on the user's screen coincided with frozen apps; place them off-screen."""
+    seen = []
+
+    class FakeProc:
+        pid = 5
+
+    monkeypatch.setattr(subprocess, "Popen", lambda argv, **k: seen.append(argv) or FakeProc())
+    monkeypatch.setattr(run, "offscreen_position", lambda: (2760, 0))
     monkeypatch.delenv(run.DESKTOP_OPT_IN_ENV, raising=False)
-    with pytest.raises(run.DesktopWindowRefused):
-        run.launch_detached(["x"], {}, tmp_path, tmp_path / "x.log", visible=True)
-    monkeypatch.setenv(run.DESKTOP_OPT_IN_ENV, "yes")
-    with pytest.raises(run.DesktopWindowRefused):
-        run.launch_detached(["x"], {}, tmp_path, tmp_path / "x.log", visible=True)
-    assert started == []
+    run.launch_detached(["x"], {}, tmp_path, tmp_path / "a.log", visible=True)
+    run.launch_detached(["x"], {}, tmp_path, tmp_path / "b.log")
+    monkeypatch.setenv(run.DESKTOP_OPT_IN_ENV, "1")
+    run.launch_detached(["x"], {}, tmp_path, tmp_path / "c.log", visible=True)
+    assert seen[0] == ["x", "-set", "sdl windowposition=2760,0"]
+    assert seen[1] == ["x"]          # hidden: unchanged
+    assert seen[2] == ["x"]          # user opted in to watch: DOSBox-X places it
+
+
+def test_offscreen_position_is_past_every_monitor():
+    m = {76: -1920, 77: -200, 78: 4480, 79: 1640}
+    assert run.offscreen_position(m.get) == (-1920 + 4480 + run.OFFSCREEN_MARGIN, -200)
 
 
 

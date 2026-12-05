@@ -28,11 +28,13 @@ Subcommands (--out defaults to data/work/frua-dos; --install defaults to the ret
                         SAVE\\; retail SAVE\\ folders are never copied.
   start [--out DIR] [--visible] [--dry-run]
                         Run the checks (one DOSBox-X at a time), then launch with the work conf.
-                        --visible shows the window (no SDL dummy); headless is hidden.
+                        Default headless: no window at all, output=gamelink + GameLink master.
+                        --visible opens a window, placed off-screen by launch_detached (it then
+                        renders black for PrintWindow, so prefer headless).
   screenshot OUT.png [--out DIR]
-                        PrintWindow of OUR window, through por_dosbox_ui.
+                        Headless: the GameLink frame (por_gamelink). Visible: PrintWindow.
   keys KEY... [--out DIR] [--hold-ms N] [--pace-ms N] [--allow-host-hotkeys]
-                        PostMessage of the keys given on the command line, through por_dosbox_ui.
+                        Headless: GameLink guest keys. Visible: PostMessage via por_dosbox_ui.
   stop [--out DIR] [--dry-run]
                         Stop only the PID in the run record, and only if that record was written
                         for THIS work area's conf.
@@ -62,6 +64,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import por_dosbox_run as run
 import por_dosbox_ui as ui
+import por_gamelink as gl
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = REPO_ROOT / "data"
@@ -735,6 +738,10 @@ def build_argv(paths: FruaPaths, visible: bool) -> List[str]:
         argv += ["-fastlaunch", "-nopromptfolder"]
     else:
         argv += ["-noconsole", "-fastlaunch", "-nopromptfolder"]
+        # Headless = no window at all (docs/dos-runs-desktop-safety.md). GameLink publishes the
+        # frame and takes keys through shared memory, so screenshot and keys work without one.
+        for option in run.SET_OPTIONS:
+            argv += ["-set", option]
     return argv
 
 
@@ -897,6 +904,8 @@ def cmd_screenshot(paths: FruaPaths, out: Path, lister) -> int:
               file=sys.stderr)
         return 2
     record = owned_record(paths)
+    if record.get("visible") is False:   # headless run: GameLink
+        return gl.main(["--pid", str(record["pid"]), "screenshot", str(out)])
     return ui.main(["--pid", str(record["pid"]), "window-shot", str(out)],
                    paths=paths, lister=lister)
 
@@ -904,6 +913,11 @@ def cmd_screenshot(paths: FruaPaths, out: Path, lister) -> int:
 def cmd_keys(paths: FruaPaths, keys: Sequence[str], hold_ms: float, pace_ms: float,
              allow_host_hotkeys: bool, lister) -> int:
     record = owned_record(paths)
+    if record.get("visible") is False:   # headless run: GameLink
+        # GameLink keys reach the guest only; they cannot press a DOSBox-X host hotkey
+        # (docs/por-runtime-harness.md V1), so --allow-host-hotkeys has nothing to allow here.
+        return gl.main(["--pid", str(record["pid"]), "press", *keys,
+                        "--hold", str(hold_ms / 1000.0), "--pace", str(pace_ms / 1000.0)])
     argv = ["--pid", str(record["pid"]), "key", *keys,
             "--hold-ms", str(hold_ms), "--pace-ms", str(pace_ms)]
     if allow_host_hotkeys:
@@ -957,9 +971,10 @@ def build_parser() -> argparse.ArgumentParser:
     start = sub.add_parser("start", help="launch DOSBox-X with the work conf, after checks")
     work(start)
     start.add_argument("--visible", action="store_true",
-                       help="visible window (no SDL dummy); needed for screenshot and keys")
+                       help="visible window, placed off-screen (no SDL dummy). Default headless: "
+                            "no window; screenshot and keys go through GameLink")
     start.add_argument("--dry-run", action="store_true")
-    shot = sub.add_parser("screenshot", help="PrintWindow our window to a PNG")
+    shot = sub.add_parser("screenshot", help="GameLink frame (headless) or PrintWindow (visible) to a PNG")
     shot.add_argument("output", type=Path)
     work(shot)
     keys = sub.add_parser("keys", help="post the given keys to our window (never a code word)")

@@ -129,9 +129,11 @@ git remote add c2p-68k git@github.com:slaapliedje/c2p-68k.git
 
 Visible emulator test windows coincided with the user's other apps (Opera, Brave, Discord, the taskbar) no longer
 taking mouse clicks (2026-12-05). The stuck window was left **disabled**; `python tools/desktop_input_check.py` finds it
-and `--fix HWND` re-enables it. Rules: no visible DOSBox-X/emulator windows on the user's desktop unless they ask
-(`launch_detached` refuses without `OPENUA_DOS_ON_USER_DESKTOP=1`); never call Win32 window or input APIs by hand;
-run the detector before and after any windowed test. Full account: `docs/dos-runs-desktop-safety.md`.
+and `--fix HWND` re-enables it. Rules: run DOSBox-X **headless** (`por_frua_dos.py start`, no `--visible`):
+there is no window, and screenshot and keys go through GameLink. A `--visible` window is placed off-screen
+(PrintWindow then gives black frames); set `OPENUA_DOS_ON_USER_DESKTOP=1` (on screen) only if the user asks.
+Never call Win32 window or input APIs by hand. Run the detector before and after any emulator test.
+Full account: `docs/dos-runs-desktop-safety.md`.
 
 ## Layer rule
 

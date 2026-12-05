@@ -16,7 +16,7 @@ windows, and whenever the user says a window "won't take clicks".
   ```
   Verified 2026-12-05: the stuck Opera window worked again at once; the user confirmed it.
 - **What disabled it:** UNKNOWN. It happened while this project's agents had visible DOSBox-X test windows open on the
-  user's desktop (details below). So: **no visible emulator windows on the user's desktop, and no hand-made Win32
+  user's desktop (details below). So: **runs are headless (no window) or off-screen, and no hand-made Win32
   window or input calls.**
 
 ## What happened (2026-12-05)
@@ -45,10 +45,17 @@ NVIDIA control panel). No OpenUA run was active then, so something else was invo
 
 ## How to avoid it (rules in force)
 
-1. **No visible emulator windows on the user's desktop** unless the user asks for one.
-   `tools/por_dosbox_run.py` `launch_detached` (the only process launcher in `tools/`) refuses a visible window unless
-   `OPENUA_DOS_ON_USER_DESKTOP=1` is set; `por_frua_dos.py start --visible` then exits 2 with the reason. Never set
-   that variable on your own initiative. Test: `tests/test_por_dosbox_run.py::test_launch_detached_refuses_visible_without_opt_in`.
+1. **No emulator windows on the user's desktop.** Default: run **headless**, with no window at all.
+   `tools/por_frua_dos.py start` (no `--visible`) launches DOSBox-X with `sdl output=gamelink` and GameLink master.
+   `screenshot` then reads the GameLink frame and `keys` sends guest keys through GameLink shared memory, both via
+   `tools/por_gamelink.py`. This was verified live on 2026-12-05 (run GLHEAD1, `data\work\frua-dos-shots\GLHEAD1\`):
+   boot, RULE BOOK prompt, `t e s t enter`, then the UA main menu, all 640x400 frames. The detector reported ok before and after.
+   If a window is really needed (`--visible`, e.g. for the DOSBox-X menu or a state load), `launch_detached` places it
+   **off-screen**, 200 px past the right edge of the virtual screen (`sdl windowposition`). The user agreed to this.
+   Caveat: Windows draws nothing into an off-screen window, so `PrintWindow` captures are **black** (run OFFSCREEN1).
+   `OPENUA_DOS_ON_USER_DESKTOP=1` puts the window back on screen. Set it only when the user asks.
+   Tests: `tests/test_por_dosbox_run.py::test_launch_detached_puts_visible_window_off_screen`,
+   `tests/test_por_frua_dos.py::test_headless_screenshot_and_keys_go_through_gamelink`.
 2. **Never call Win32 window or input functions by hand** on any window: `ShowWindow`, `SetForegroundWindow`,
    `SetWindowPos`, `EnableWindow`, `SendInput`, `keybd_event`, `mouse_event`, `AttachThreadInput`, hooks,
    `ClipCursor`. If the harness cannot do something (for example, the window got minimised), stop and report.
@@ -56,11 +63,8 @@ NVIDIA control panel). No OpenUA run was active then, so something else was invo
 3. **Run the detector before and after any test that opens windows**:
    `python tools/desktop_input_check.py --json <run folder>\desktop-before.json`, then `desktop-after.json`. Exit 1 after
    the run means the run left a window disabled. Report it, and fix it only with the user's agreement.
-4. **Live DOS runs are paused** until they run somewhere that cannot touch the user's input:
-   - a separate hidden Win32 desktop (`CreateDesktop` + `STARTUPINFO.lpDesktop`). To test: whether `PrintWindow` gives a
-     real image there, and whether keys must come from a helper process on that desktop. Nothing appears on screen.
-   - or DOSBox-X for Linux in WSL with a virtual X server (Xvfb + xdotool). Needs packages installed, so the user's
-     go-ahead first.
+4. **Live DOS runs are resumed (2026-12-05), headless.** Keep one DOSBox-X at a time. GameLink's channel is
+   machine-wide, and `por_gamelink.py` refuses unless exactly one `dosbox-x` process runs.
 
 ## If the user reports a frozen window
 
