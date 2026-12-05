@@ -1077,3 +1077,8 @@ as it is on disk.
 - Cause 2 (OBSERVED): those 3 need `data/work/por-live-memory-pid34644/ram-000000-100000.bin`, pruned 2026-11-19 (`docs/data-work-pruned-2026-11-19.md`). Pre-existing.
 - Cause 3 (OBSERVED): the 45 errors in `test_xmi2slb_c`, `test_uaconv`, `test_installer`, `test_artconv_c`, `test_instdisk` compile C with a host compiler; this Windows shell has no `gcc`/`cc` (FileNotFoundError on the compiler). Environment, pre-existing; run them under WSL.
 - Net: no failure attributable to round Q. Nothing committed.
+
+### Q-D7 - slice hang test, rank 3 (2026-12-05, Haiku agent; I checked the shots: 10..14 are byte-identical, MD5 75dc770c)
+
+OBSERVED: the full-size area-2 master (29a6f3d5bb9d) in `SLICEA.DSN` (PORSLICE without GEO028..033, 23 GEOs, built by `tools/gfx_qd7_slice_variants.py`) HANGS exactly as T15.8: start view 15,4 W draws (score 99.85 scanned / 97.31 fixed, same as Q-D4b), then `left`, `up`, an 8 s wait and `esc` change nothing. Window B (GEO028..033 rebound to stock set 13) skipped, as planned. Reading: rank 3 (set 16 named by GEO028..033) is NOT the cause. Left: rank 1 (multi-GEO resident size) or rank 2 (GEO010 content: 96 wall cells differ from the P11 GEO005, no type-16 byte, events). 1 stop; restore `diff -r` identical to `data\workrua-dos-backup-QD7`. Doc `docs/gfx-q-d7-run.md`.
+Next (Q-D8): the single-area P11 design that drew in Q-D4b with its only GEO replaced by the slice GEO010 bytes. Hangs = rank 2 (GEO010 content); draws = rank 1 (the multi-area design).

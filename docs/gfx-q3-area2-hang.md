@@ -156,3 +156,9 @@ candidate. Rank 4 moves up only if the candidate hangs.
 - Scratch probes (scratchpad, not in the repo): `probe.py`, `probe2.py`, `probe3.py`.
 - Read only: `G:\Games\Unlimited Adventures\DISK2\8X8DC.TLB` and `8X8DB.TLB`; `/d/Modding/GoldBoxEditor/hackdocs/GEOGRIDS.TXT`,
   `TLBFORM.TXT`.
+
+## 8. Update 2026-12-05 (Q-D4b, Q-D7)
+
+- Q-D4b (`docs/gfx-q-d4b-run.md`): the section 5 candidate DRAWS. Ranks 4, 5, 6, 7 are out; the hang is slice-specific.
+- Q-D7 (`docs/gfx-q-d7-run.md`): PORSLICE without GEO028..033 still HANGS. **Rank 3 is out.** Ranks 1 and 2 remain; Q-D8
+  (single-area design carrying the slice GEO010) separates them.
