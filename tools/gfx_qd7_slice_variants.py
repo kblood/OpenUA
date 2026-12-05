@@ -88,14 +88,49 @@ def build(src, out, name_a, name_b):
     return report
 
 
+def single_area(base, geo_file, save_from, out, name):
+    """Q-D8: the single-area design `base` (one GEO) with that GEO's bytes replaced by `geo_file`
+    (same file name as in base, so GAME001's start area still points at it), plus SAVE\\ from
+    `save_from`. Refuses unless base holds exactly one GEO and the HDRs are byte-identical."""
+    base, geo_file, out = Path(base), Path(geo_file), Path(out)
+    geos = sorted(base.glob("GEO*.DAT"))
+    if len(geos) != 1 or not (base / "GAME001.DAT").is_file():
+        raise Refusal("%s must hold GAME001.DAT and exactly one GEO" % base)
+    new = geo_file.read_bytes()
+    if geo.Geo.parse(new).hdr != geo.Geo.parse(geos[0].read_bytes()).hdr:
+        raise Refusal("HDR of %s differs from %s; the swap would change more than the area body"
+                      % (geo_file, geos[0]))
+    d = out / (name + ".DSN")
+    if d.exists():
+        raise Refusal("%s exists; refusing to overwrite" % d)
+    d.mkdir(parents=True)
+    shutil.copy2(base / "GAME001.DAT", d / "GAME001.DAT")
+    (d / geos[0].name).write_bytes(new)
+    if save_from and (Path(save_from) / "SAVE").is_dir():
+        shutil.copytree(Path(save_from) / "SAVE", d / "SAVE")
+    rep = {"folder": str(d), "geo": geos[0].name, "from": str(geo_file), "sha12": _sha12(new),
+           "replaced_sha12": _sha12(geos[0].read_bytes())}
+    (out / (name + ".json")).write_text(json.dumps(rep, indent=1))
+    return rep
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--src", required=True)
+    ap.add_argument("--src", required=True, help="PORSLICE design (also the SAVE source for --c)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--a", default="SLICEA")
     ap.add_argument("--b", default="SLICEB")
+    ap.add_argument("--c", default=None, help="Q-D8: write only the single-area design NAME")
+    ap.add_argument("--c-base", default=None, help="Q-D8: single-area base design (one GEO)")
+    ap.add_argument("--c-geo", default="GEO010.DAT", help="Q-D8: GEO in --src to carry over")
     args = ap.parse_args(argv)
     try:
+        if args.c:
+            if not args.c_base:
+                raise Refusal("--c needs --c-base")
+            r = single_area(args.c_base, Path(args.src) / args.c_geo, args.src, Path(args.out), args.c)
+            print("C: %s, %s <- %s (sha12 %s)" % (r["folder"], r["geo"], r["from"], r["sha12"]))
+            return 0
         rep = build(args.src, args.out, args.a, args.b)
     except (Refusal, geo.GeoError) as exc:
         print("refused: %s" % exc, file=sys.stderr)

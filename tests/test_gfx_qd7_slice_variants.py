@@ -53,3 +53,30 @@ def test_refuses_overwrite(tmp_path):
 def test_refuses_non_design(tmp_path):
 	with pytest.raises(qd7.Refusal):
 		qd7.build(tmp_path, tmp_path / "out", "SA", "SB")
+
+
+def test_single_area(tmp_path):
+	src = _design(tmp_path)
+	base = tmp_path / "BASE.DSN"
+	base.mkdir()
+	(base / "GAME001.DAT").write_bytes(b"b" * 64)
+	(base / "GEO005.DAT").write_bytes(_geo([14, 15, 16]))
+	body = geo.Geo.parse(_geo([14, 15, 16]))
+	body.map[0] = 7
+	(src / "GEO010.DAT").write_bytes(body.build())
+	r = qd7.single_area(base, src / "GEO010.DAT", src, tmp_path / "out", "SC")
+	d = tmp_path / "out" / "SC.DSN"
+	assert sorted(p.name for p in d.iterdir()) == ["GAME001.DAT", "GEO005.DAT", "SAVE"]
+	assert (d / "GEO005.DAT").read_bytes() == body.build()
+	assert (d / "GAME001.DAT").read_bytes() == b"b" * 64
+	assert r["geo"] == "GEO005.DAT"
+
+
+def test_single_area_refuses_hdr_change(tmp_path):
+	src = _design(tmp_path)
+	base = tmp_path / "BASE.DSN"
+	base.mkdir()
+	(base / "GAME001.DAT").write_bytes(b"b" * 64)
+	(base / "GEO005.DAT").write_bytes(_geo([5, 10, 13]))
+	with pytest.raises(qd7.Refusal):
+		qd7.single_area(base, src / "GEO010.DAT", src, tmp_path / "out", "SC")
