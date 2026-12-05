@@ -52,3 +52,16 @@ Run DOSBox-X where it cannot touch the user's input:
   desktop. A first test can run entirely off-screen.
 - **WSL with a virtual X server** (Xvfb + xdotool + DOSBox-X for Linux): full isolation, needs packages installed
   in WSL (user go-ahead).
+
+## Found and fixed: the stuck Opera window (2026-12-05, later the same day)
+
+- MEAS (read-only survey of every top-level window): the window "(4) Facebook - Opera" (pid 5620) was **visible,
+  not hung, and DISABLED** (`IsWindowEnabled` = 0), with no visible window owning it, so no modal dialog was waiting.
+  The other two Opera windows were enabled. A disabled window keeps the keyboard focus it had (the user could still
+  type in the selected chat) but receives no mouse input: the exact symptom.
+- Fix (on the user's request): `EnableWindow(hwnd, TRUE)` on that one window; afterwards enabled = 1, hung = 0.
+- Detector: `tools/desktop_input_check.py` lists visible windows that are disabled without a dialog (exit 1), and hung
+  windows. `--json FILE` saves the survey; `--fix HWND` re-enables one named window, only if it matches that state.
+  Run it before and after any future DOS run, so whether a run disables other apps' windows is MEASURED, not guessed.
+- Still UNKNOWN: what disabled the window. Disabling another process's window needs a call in that process (a modal
+  dialog it opened and lost) or a cross-process `EnableWindow`; nothing in `tools/` calls `EnableWindow`.
