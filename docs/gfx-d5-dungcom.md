@@ -1,4 +1,5 @@
 # G-ART D5 (PLAN P, DOS test steps D5-2 and D5-3): the combat-room tiles (DUNGCOM) from Pool of Radiance
+> Superseded on the palette question by gfx-d5b/d5c (`docs/gfx-d5b-dungcom-dos.md`, `docs/gfx-d5c-combat-palette.md`); the orc palette question was then settled by Q-D2 (`docs/gfx-q-d2-run.md`, U5 nopatch).
 
 Status: **the PoR room tiles draw in DOS FRUA with PoR colours (OBSERVED, run C). A tile-by-tile match of 42 of 43
 clean cells (OBSERVED, screen analysis). The corrected build (planar payload, EGA identity map, no root palette) is

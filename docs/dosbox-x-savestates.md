@@ -162,9 +162,11 @@ repository root as its working directory, which fits hypothesis 1.
 The `save/` folder is untracked and not git-ignored. Do not commit it: save
 states contain game memory.
 
-## Unlimited Adventures is separate
+## Unlimited Adventures needs no save state
 
 The isolated Unlimited Adventures copy (`tools/por_frua_dos.py`, program
-`CKIT`) is a different program and needs its own state, under
-`data/work/frua-dos-state/save/`. None existed there on 2026-11-25. The Pool of
-Radiance states above do not apply to it.
+`CKIT`) does not need a save state. Its startup screen ("RULE BOOK, PAGE (n) /
+WHAT IS WORD # n ...") looks like a codeword check, but the GOG release
+accepts any word (user, 2026-12-02). Type T E S T ENTER there. The Pool of
+Radiance states above do not apply to it, and the never-type codeword rule is
+for Pool of Radiance only.
