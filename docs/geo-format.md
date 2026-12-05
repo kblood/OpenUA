@@ -188,7 +188,7 @@ group at random. Layout (verified against 1590 real combat events, 0 mismatches)
 | 1–3 | common header (condition, once-only, auto-chain) |
 | 4–5 | **descriptive text id** — *little-endian* word into the area STRG table (0 = none) |
 | 6 | **picture id** — 0 = none, `<240` = sprite/PIC marker, `≥240` = bigpic backdrop |
-| 7 | bit7 = arm select: **set (128) = PIC slot** (`PIC%c1%03d.tlb`), clear = SPRIT slot (root `SPRIT.TLB`); the engine comment in `l442e` says the reverse, the slot names and the DOS runs do not (A4h, 2026-11-27); bits0–6 → combat config (`rec[27]`) |
+| 7 | bit7 = arm select: **set (128) = PIC slot** (`PIC%c1%03d.tlb`), clear = SPRIT slot (root `SPRIT.TLB`); confirmed by the slot names and the DOS runs (A4h, 2026-11-27); the `l442e` comments were corrected 2026-12-05; bits0–6 → combat config (`rec[27]`) |
 | 8–19 | **six monster-group slots**, slot *s* at `(ev[8+2s], ev[9+2s])` |
 
 Each monster-group slot:

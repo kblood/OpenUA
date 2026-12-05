@@ -49721,7 +49721,8 @@ static void l442e(void *ev_v)
 	/* ev[6] < 240 : sprite / PIC marker */
 	g_a5_byte(-27987) = 0;
 	if (ev[7] & 0x80) {
-		/* sprite */
+		/* bit 7 set: PIC slot -22312 (PIC%c1%03d.tlb); confirmed in DOS,
+		 * see docs/geo-format.md event byte 7 */
 		if ((unsigned char)g_a5_byte(-4918) == ev[6]) {
 			handled = 1;
 		} else {
@@ -49740,7 +49741,7 @@ static void l442e(void *ev_v)
 		g_a5_byte(-22312) = (unsigned char)0xff;
 		g_a5_byte(-22313) = (unsigned char)0xff;
 	} else {
-		/* in-view PIC */
+		/* bit 7 clear, in view: SPRIT slot -22313 (root SPRIT.TLB) */
 		jt399(&g_a5_byte(-22302), (short)2, (short)0);
 		g_a5_byte(-4918) = 0;
 		g_a5_byte(-22312) = (unsigned char)0xff;
