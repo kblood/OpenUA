@@ -248,7 +248,10 @@ UNRELATED = {"artview": "usage string shots/ in a command line; writes its own n
              "gfx_p11_dos_score": "scores DOS screenshots under frua-dos-shots/ against model renders; no abnormal-* names",
              "gfx_p2_event_pictures": "mentions shots/ only in paths it cites; no abnormal-* names",
              "por_frua_dos": "drives the DOS runner and writes screenshots under frua-dos-shots/; no abnormal-* names",
-             "por_route_compare": "classifies only the route-walk shots named by its records.jsonl; no abnormal-* names"}
+             "por_route_compare": "classifies only the route-walk shots named by its records.jsonl; no abnormal-* names",
+             "gfx_q1_area7_diag": "reads the five named T15e area-7 DOS screenshots under frua-dos-shots/T15e; no abnormal-* names",
+             "gfx_dungcom_dos_compare": "mentions frua-dos-shots/ only in its usage string; reads only the --shot file it is given",
+             "gfx_dungcom_pack": "abnormal-* appears only in a comment citing an OBSERVED PoR shot; reads no shot"}
 
 
 class Refusal(Exception):
