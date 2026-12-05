@@ -165,3 +165,5 @@ candidate. Rank 4 moves up only if the candidate hangs.
 - Q-D8 (`docs/gfx-q-d8-run.md`): the single-area design that draws, with only its GEO swapped for the slice GEO010,
   HANGS. **Rank 1 is out as the trigger; rank 2 (GEO010 content) is in.** GEO010 hooks the start cell and its neighbours
   to event 16 (byte 4 = 0x10); the P11 GEO has no hooks. Q-D9 clears the hooks to split events from wall bytes.
+- Q-D9 (`docs/gfx-q-d9-run.md`): the same GEO010 with all cell event hooks cleared DRAWS. **The hang needs the cell
+  event hooks** (hook 16 at the start cell) plus the full-size sets; the wall bytes are not the cause.

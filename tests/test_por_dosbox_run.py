@@ -577,11 +577,25 @@ def test_launch_detached_visible_uses_show_noactivate_and_hidden_uses_sw_hide(tm
     monkeypatch.setattr(subprocess, "Popen", fake_popen)
     monkeypatch.setattr(subprocess, "STARTUPINFO", FakeStartup, raising=False)
     monkeypatch.setattr(subprocess, "STARTF_USESHOWWINDOW", 1, raising=False)
+    monkeypatch.setenv(run.DESKTOP_OPT_IN_ENV, "1")
     log = tmp_path / "run" / "x.log"
     assert run.launch_detached(["x"], {}, tmp_path, log, visible=True) == 777
     assert run.launch_detached(["x"], {}, tmp_path, log) == 777
     assert seen[0]["startupinfo"].wShowWindow == run.SW_SHOWNOACTIVATE == 4
     assert seen[1]["startupinfo"].wShowWindow == run.SW_HIDE == 0
+
+def test_launch_detached_refuses_visible_without_opt_in(tmp_path, monkeypatch):
+    """2026-12-05: a visible window froze the user's other apps; no window without the opt-in."""
+    started = []
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: started.append(a))
+    monkeypatch.delenv(run.DESKTOP_OPT_IN_ENV, raising=False)
+    with pytest.raises(run.DesktopWindowRefused):
+        run.launch_detached(["x"], {}, tmp_path, tmp_path / "x.log", visible=True)
+    monkeypatch.setenv(run.DESKTOP_OPT_IN_ENV, "yes")
+    with pytest.raises(run.DesktopWindowRefused):
+        run.launch_detached(["x"], {}, tmp_path, tmp_path / "x.log", visible=True)
+    assert started == []
+
 
 
 # ---------------------------------------------------------------- --dos-files-log

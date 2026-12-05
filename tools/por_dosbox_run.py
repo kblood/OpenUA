@@ -72,6 +72,11 @@ SET_OPTIONS = ("sdl output=gamelink", "sdl gamelink master=true")
 VISIBLE_SET_OPTIONS = ("sdl output=surface", "sdl gamelink master=true")
 SW_HIDE = 0
 SW_SHOWNOACTIVATE = 4  # visible without taking focus
+DESKTOP_OPT_IN_ENV = "OPENUA_DOS_ON_USER_DESKTOP"  # "1" = the user allowed a visible window
+
+
+class DesktopWindowRefused(RuntimeError):
+    """A visible emulator window was asked for without the user's opt-in (see launch_detached)."""
 STOP_WAIT_SECONDS = 10.0
 FORCE_WAIT_SECONDS = 5.0
 CREATED_SLACK_SECONDS = 5.0
@@ -367,7 +372,18 @@ def list_processes_windows() -> List[Process]:
 def launch_detached(argv: List[str], env: Dict[str, str], cwd: Path, log_path: Path,
                     visible: bool = False) -> int:
     """Start dosbox-x.exe detached with no console. Returns the child PID; never waits.
-    Hidden by default; visible shows the window without activating it (no focus steal)."""
+    Hidden by default; visible shows the window without activating it (no focus steal).
+
+    A visible window is REFUSED unless OPENUA_DOS_ON_USER_DESKTOP=1 is set in this process's
+    environment. On 2026-12-05 the user's other apps (Opera, Brave, the taskbar, Discord)
+    stopped taking mouse clicks during the visible Q-D7..Q-D9 runs (Application Hang events
+    12:17:14 and 12:17:19, a visible window open from 12:16:05; docs/dos-runs-desktop-safety.md).
+    The mechanism is not proven, so the window stays off the user's desktop until they opt in."""
+    if visible and os.environ.get(DESKTOP_OPT_IN_ENV) != "1":
+        raise DesktopWindowRefused(
+            "refused: a visible DOSBox-X window on the user's desktop froze other apps' input "
+            "(2026-12-05). Set %s=1 only when the user has asked for a visible run "
+            "(docs/dos-runs-desktop-safety.md)." % DESKTOP_OPT_IN_ENV)
     detached_process = 0x00000008
     create_new_group = 0x00000200
     startup = subprocess.STARTUPINFO()

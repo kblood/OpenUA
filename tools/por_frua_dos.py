@@ -863,7 +863,11 @@ def cmd_start(paths: FruaPaths, lister, launcher, dry_run: bool, visible: bool) 
         print("dry-run: would launch: " + subprocess.list2cmdline(build_argv(paths, visible)))
         print("dry-run: nothing launched, no run record written")
         return 0
-    checks, record = start_process(paths, lister, launcher, visible)
+    try:
+        checks, record = start_process(paths, lister, launcher, visible)
+    except run.DesktopWindowRefused as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     if record is None:
         for c in run.failed(checks):
             print(f"refused: {c.name}: {c.detail}", file=sys.stderr)
