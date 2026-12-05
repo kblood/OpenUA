@@ -80,3 +80,33 @@ def test_single_area_refuses_hdr_change(tmp_path):
 	(base / "GEO005.DAT").write_bytes(_geo([5, 10, 13]))
 	with pytest.raises(qd7.Refusal):
 		qd7.single_area(base, src / "GEO010.DAT", src, tmp_path / "out", "SC")
+
+
+def test_clear_hooks(tmp_path):
+	g = geo.Geo.parse(_geo([14, 15, 16]))
+	g.set_cell(4, 15, walls=(0xeb, 0, 0xeb, 0), special=16, zone=0)
+	g.set_cell(3, 15, walls=(0xeb, 0, 0, 0), special=5, zone=2)
+	g.encr[0] = 2
+	raw = g.build()
+	new, n = qd7.clear_hooks(raw)
+	assert n == 2
+	h = geo.Geo.parse(new)
+	assert h.cell_special(4, 15) == 0 and h.cell_special(3, 15) == 0
+	assert h.cell(4, 15)[:4] == bytes([0xeb, 0, 0xeb, 0])
+	assert h.cell_zone(3, 15) == 2
+	assert h.encr == g.encr and h.hdr == g.hdr and h.strg == g.strg
+	assert sum(x != y for x, y in zip(raw, new)) == 2
+
+
+def test_hooks_cleared_design(tmp_path):
+	g = geo.Geo.parse(_geo([14, 15, 16]))
+	g.set_cell(1, 1, special=3)
+	d = tmp_path / "C.DSN"
+	(d / "SAVE").mkdir(parents=True)
+	(d / "GAME001.DAT").write_bytes(b"g")
+	(d / "GEO005.DAT").write_bytes(g.build())
+	r = qd7.hooks_cleared_design(d, tmp_path / "out", "SD")
+	assert r["cleared"] == 1
+	assert (tmp_path / "out" / "SD.DSN" / "SAVE").is_dir()
+	with pytest.raises(qd7.Refusal):
+		qd7.hooks_cleared_design(tmp_path / "out" / "SD.DSN", tmp_path / "out2", "SE")   # nothing to clear

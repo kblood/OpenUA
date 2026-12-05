@@ -162,3 +162,6 @@ candidate. Rank 4 moves up only if the candidate hangs.
 - Q-D4b (`docs/gfx-q-d4b-run.md`): the section 5 candidate DRAWS. Ranks 4, 5, 6, 7 are out; the hang is slice-specific.
 - Q-D7 (`docs/gfx-q-d7-run.md`): PORSLICE without GEO028..033 still HANGS. **Rank 3 is out.** Ranks 1 and 2 remain; Q-D8
   (single-area design carrying the slice GEO010) separates them.
+- Q-D8 (`docs/gfx-q-d8-run.md`): the single-area design that draws, with only its GEO swapped for the slice GEO010,
+  HANGS. **Rank 1 is out as the trigger; rank 2 (GEO010 content) is in.** GEO010 hooks the start cell and its neighbours
+  to event 16 (byte 4 = 0x10); the P11 GEO has no hooks. Q-D9 clears the hooks to split events from wall bytes.

@@ -114,6 +114,41 @@ def single_area(base, geo_file, save_from, out, name):
     return rep
 
 
+def clear_hooks(raw):
+    """Q-D9: GEO bytes with every cell's event hook (MAP byte 4) set to 0; walls, zones, ENCR,
+    STRG and HDR unchanged. Returns (bytes, number of cells cleared)."""
+    g = geo.Geo.parse(raw)
+    if g.build() != raw[:geo.GEO_SIZE]:
+        raise Refusal("GEO does not round-trip through geo.py; refusing to rewrite it")
+    n = 0
+    for c in range(g.width):
+        for r in range(g.height):
+            o = g._cell_off(c, r) + 4
+            if g.map[o]:
+                g.map[o] = 0
+                n += 1
+    return g.build() + raw[geo.GEO_SIZE:], n
+
+
+def hooks_cleared_design(design, out, name):
+    """Copy of the single-area `design` (GAME001, one GEO, SAVE) with clear_hooks applied to its GEO."""
+    design, out = Path(design), Path(out)
+    geos = sorted(design.glob("GEO*.DAT"))
+    if len(geos) != 1:
+        raise Refusal("%s must hold exactly one GEO" % design)
+    d = out / (name + ".DSN")
+    if d.exists():
+        raise Refusal("%s exists; refusing to overwrite" % d)
+    shutil.copytree(design, d)
+    new, n = clear_hooks(geos[0].read_bytes())
+    if not n:
+        raise Refusal("%s has no hooked cells" % geos[0])
+    (d / geos[0].name).write_bytes(new)
+    rep = {"folder": str(d), "geo": geos[0].name, "cleared": n, "sha12": _sha12(new)}
+    (out / (name + ".json")).write_text(json.dumps(rep, indent=1))
+    return rep
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--src", required=True, help="PORSLICE design (also the SAVE source for --c)")
@@ -123,8 +158,16 @@ def main(argv=None):
     ap.add_argument("--c", default=None, help="Q-D8: write only the single-area design NAME")
     ap.add_argument("--c-base", default=None, help="Q-D8: single-area base design (one GEO)")
     ap.add_argument("--c-geo", default="GEO010.DAT", help="Q-D8: GEO in --src to carry over")
+    ap.add_argument("--d", default=None, help="Q-D9: write NAME = --d-from with every cell hook cleared")
+    ap.add_argument("--d-from", default=None, help="Q-D9: single-area design to copy (e.g. SLICEC.DSN)")
     args = ap.parse_args(argv)
     try:
+        if args.d:
+            if not args.d_from:
+                raise Refusal("--d needs --d-from")
+            r = hooks_cleared_design(args.d_from, Path(args.out), args.d)
+            print("D: %s, %s, %d hooks cleared (sha12 %s)" % (r["folder"], r["geo"], r["cleared"], r["sha12"]))
+            return 0
         if args.c:
             if not args.c_base:
                 raise Refusal("--c needs --c-base")
