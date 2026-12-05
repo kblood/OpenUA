@@ -26,7 +26,12 @@ def orphaned_disabled(windows: List[Dict]) -> List[Dict]:
     owners_with_visible_child = {w["owner"] for w in windows if w["owner"] and w["visible"] and not w["cloaked"]}
     return [w for w in windows
             if w["visible"] and not w["cloaked"] and not w["enabled"] and not w["owner"]
-            and w["hwnd"] not in owners_with_visible_child and w["title"]]
+            and w["hwnd"] not in owners_with_visible_child
+            and (w["title"] or w.get("cls") in UNTITLED_SHELL_CLASSES)]
+
+
+# The taskbar windows have no title, so the title filter alone would miss a frozen taskbar.
+UNTITLED_SHELL_CLASSES = ("Shell_TrayWnd", "Shell_SecondaryTrayWnd")
 
 
 def survey() -> List[Dict]:  # pragma: no cover - Win32 only
@@ -53,13 +58,15 @@ def survey() -> List[Dict]:  # pragma: no cover - Win32 only
         u.GetWindowThreadProcessId(hw, ctypes.byref(pid))
         t = ctypes.create_unicode_buffer(200)
         u.GetWindowTextW(hw, t, 200)
+        c = ctypes.create_unicode_buffer(100)
+        u.GetClassNameW(hw, c, 100)
         cloaked = ctypes.c_int(0)
         try:
             ctypes.windll.dwmapi.DwmGetWindowAttribute(hw, 14, ctypes.byref(cloaked), 4)
         except OSError:
             pass
         owner = u.GetWindow(hw, 4)
-        rows.append({"hwnd": h, "pid": pid.value, "proc": pname(pid.value), "title": t.value,
+        rows.append({"hwnd": h, "pid": pid.value, "proc": pname(pid.value), "title": t.value, "cls": c.value,
                      "visible": bool(u.IsWindowVisible(hw)), "enabled": bool(u.IsWindowEnabled(hw)),
                      "hung": bool(u.IsHungAppWindow(hw)), "owner": owner or 0, "cloaked": bool(cloaked.value)})
         return True
@@ -96,7 +103,7 @@ def main(argv=None) -> int:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump({"windows": rows, "orphaned_disabled": bad}, f, indent=1)
     for w in bad:
-        print("DISABLED (ignores mouse): %x %s pid %d  %s" % (w["hwnd"], w["proc"], w["pid"], w["title"][:60]))
+        print("DISABLED (ignores mouse): %x %s pid %d  %s" % (w["hwnd"], w["proc"], w["pid"], w["title"][:60] or w.get("cls", "")))
     hung = [w for w in rows if w["visible"] and w["hung"]]
     for w in hung:
         print("HUNG: %x %s pid %d  %s" % (w["hwnd"], w["proc"], w["pid"], w["title"][:60]))

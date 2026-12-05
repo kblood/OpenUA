@@ -125,6 +125,14 @@ git remote add c2p-68k git@github.com:slaapliedje/c2p-68k.git
 - Licensing differs deliberately: OpenUA is GPL-2.0, the subtree is MIT (see
   `third_party/c2p-68k/PROVENANCE.md`).
 
+## The user's desktop (read before any emulator run)
+
+Visible emulator test windows coincided with the user's other apps (Opera, Brave, Discord, the taskbar) no longer
+taking mouse clicks (2026-12-05). The stuck window was left **disabled**; `python tools/desktop_input_check.py` finds it
+and `--fix HWND` re-enables it. Rules: no visible DOSBox-X/emulator windows on the user's desktop unless they ask
+(`launch_detached` refuses without `OPENUA_DOS_ON_USER_DESKTOP=1`); never call Win32 window or input APIs by hand;
+run the detector before and after any windowed test. Full account: `docs/dos-runs-desktop-safety.md`.
+
 ## Layer rule
 
 `src/engine/` (engine) → `compat/` (Mac Toolbox shim) → `platform/` (HAL) →

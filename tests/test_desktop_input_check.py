@@ -25,3 +25,9 @@ def test_hidden_cloaked_untitled_owned_are_ignored():
 	rows = [w(1, enabled=False, visible=False), w(2, enabled=False, cloaked=True),
 			w(3, enabled=False, title=""), w(4, enabled=False, owner=7)]
 	assert dic.orphaned_disabled(rows) == []
+
+
+def test_disabled_taskbar_is_reported_despite_no_title():
+	tray = w(5, enabled=False, title="")
+	tray["cls"] = "Shell_TrayWnd"
+	assert [x["hwnd"] for x in dic.orphaned_disabled([tray])] == [5]
