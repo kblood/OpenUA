@@ -71,3 +71,6 @@ frua.info
 /installer/strs_map_dos12.h
 FRUA.PRG
 FRUA_020.PRG
+
+# DOSBox-X save states written to the repo root (game memory). Never committed.
+/save/
