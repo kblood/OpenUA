@@ -918,23 +918,162 @@ Findings: `por_slice_route.py` routes do not match DOS (ended at 3,4 N instead o
 User asked 'commit, push and continue'. Commits on main (pushed to origin = kblood fork, 8ba5f3ee..HEAD): engine (Add Character Return, Boots slot fallback, Makefile rsc rule, UTF-8 test reads, ua_make_party; unrelated to PoR, own commit), PoR ECL tools, PoR graphics tools, PoR conversion tools/docs/plan, test fixes. Not committed: `.claude/settings.json`, `save/*.sav`, anything under data/. Full suite (11m45s): 7876 passed, 480 skipped, 45 errors (all FileNotFoundError: no C compiler on this machine: test_artconv_c, test_installer, test_instdisk, test_uaconv, test_xmi2slb_c), 4 failures all caused by my own changes and fixed: citations in por_random_encounters moved by geo.py edits (273/300 -> 287/316); 7 new tools curated in por_abnormal_consumers_audit UNRELATED; test_geo `_ssi_areas` picked up generated POR*.DSN and short GEO files (circular oracle; now excluded); test_por_group2_wall_census reads the DOS work copy which now holds the PoR-art build (header 14,15,16), skipped in that case. The four files re-ran green (118 passed, 1 skipped).
 D5 agent (PoR combat room tiles, DUNGCOM, D5-2/D5-3) started 00:1x on Claude NT (Saturday, allowed).
 
-### T15.16 - G-ART D5-2/D5-3: PoR combat-room tiles in DOS (2026-11-28, Haiku/NT agent; 74 tests re-run by me = 74 passed; I viewed `data\workrua-dos-shots\D5\C-03-combat.png`: PoR tiles in the orc room, noisy dithered grey/black floor band and wall tiles, mostly black battlefield; the corrected build is NOT yet seen; 5 stops, backup `data\workrua-dos-backup-D5a`)
+### T15.16 - G-ART D5-2/D5-3: PoR combat-room tiles in DOS (2026-11-28, Haiku/NT agent; 74 tests re-run by me = 74 passed; I viewed `data\work\frua-dos-shots\D5\C-03-combat.png`: PoR tiles in the orc room, noisy dithered grey/black floor band and wall tiles, mostly black battlefield; the corrected build is NOT yet seen; 5 stops, backup `data\work\frua-dos-backup-D5a`)
 
 New: `tools/gfx_dungcom_pack.py`, `tools/gfx_dungcom_dos_compare.py`, 31 tests, `docs/gfx-d5-dungcom.md`, builds `data/work/gfx-d5/` (`pack4` = corrected). OBSERVED (agent, from screenshots): DOS reads a per-id DungCom file from the DESIGN folder as `DUNG1001.TLB` (8.3; the orc room asks for set 1; marker colour 93% of the battlefield); the room uses the per-id file's own palette item 0 (root DUNGCOM patch had no visible effect on the room; opposite of the CPIC case); 8-bit payload is planar by 4: pixel (x,y) = payload[(x%4)*144 + y*6 + x//4] (row-major was wrong); with it 42 of 43 clean cells match exactly (43rd under the mouse cursor); FRUA item j = PoR tile j-1 for tiles 4,5,6,8,9,11,14,23; EGA identity colours (entries 0,7,8,15 = black, 170, 85, white), so the P3 '8->0' swap is wrong for tiles (HYPOTHESIS: also wrong for the orc, PoR 8 = 12% of its pixels). FRUA DUNGCOM sub = 26 tiles + 1 palette item (not 27). NOT verified: pack4 in DOS (sixth stop needed), sets 2-5, tiles this room does not draw, PoR's own palette (assumed EGA). State: area-2 walls build restored, window PID 10484.
 
-### T15.17 - G-ART D5b: pack4 in DOS, and the 0/8 swap makes the room look like PoR's (2026-11-28, Haiku/NT agent; 85 tests re-run by me = 85 passed; I viewed `data\workrua-dos-shots\D5b\R3-02-combat.png` and the PoR capture `data\work\por-text\ev-t228p\shotsbnormal-01-after-e3.png`; 4 stops, backup `data\workrua-dos-backup-D5a`; doc `docs/gfx-d5b-dungcom-dos.md`)
+### T15.17 - G-ART D5b: pack4 in DOS, and the 0/8 swap makes the room look like PoR's (2026-11-28, Haiku/NT agent; 85 tests re-run by me = 85 passed; I viewed `data\work\frua-dos-shots\D5b\R3-02-combat.png` and the PoR capture `data\work\por-text\ev-t228p\shots\abnormal-01-after-e3.png`; 4 stops, backup `data\work\frua-dos-backup-D5a`; doc `docs/gfx-d5b-dungcom-dos.md`)
 
 OBSERVED: pack4 (identity map) in DOS: 42/43 cells match the planar tile, but the battlefield is BLACK; in PoR's own combat screen the field is dark grey (59% of the box, MEAS). `pack5` (PoR index 0 -> entry 8, PoR 8 -> entry 0) in the same fight: dark-grey field (84% vs PoR 59%), black 2.9% (PoR 11.6%), cobble band and diagonal wall piece; I viewed it and it looks like the PoR combat room (cobble wall, grey field, diagonal wall). So the swap IS right for tiles, contradicting the D5 agent's 'identity' conclusion (the A4e/P3 '8->0' choice stands; HYPOTHESIS: PoR's EGA palette registers map index 0 to dark grey). Orc variant keeping PoR 8 as entry 8 (88 px of 576): orc dark-grey pixels show (1,330 screen px = the black count of the earlier run); verdict not settled; if PoR index 0 is dark grey then index 8 is probably black = what A4e already writes. Set id comes from the module map-header id (boot.c l3f24/l0d84), default 1; the converter writes none, so every converted combat asks set 1 (HYPOTHESIS); `gfx_dungcom_pack.py` emits DUNG1001..1005. OPEN (mine): the stock monsters in R3 are green with pink shields while R1 had orange spearmen; cause not established (different run/variant or palette side effect); the agent did not flag it. New: `tools/gfx_orc_dark_grey.py` + 11 tests, `swap` variant in gfx_dungcom_pack/compare (defaults unchanged). State: area-2 walls build restored, window PID 16152.
 
-### T15.18 - G-ART D5c: PoR combat room + PoR orc together in DOS; build ships the room tiles (2026-11-28, Haiku/NT agent; 117 tests re-run by me = 117 passed; I viewed `data\workrua-dos-shots\D5c\R4-09-combat.png`: dark-grey field, PoR cobble wall band, PoR diagonal wall piece, four green PoR orcs with pink shields, the stock party; 2 stops, backups `...-backup-D5a`, `-D5c`; doc `docs/gfx-d5c-combat-palette.md`)
+### T15.18 - G-ART D5c: PoR combat room + PoR orc together in DOS; build ships the room tiles (2026-11-28, Haiku/NT agent; 117 tests re-run by me = 117 passed; I viewed `data\work\frua-dos-shots\D5c\R4-09-combat.png`: dark-grey field, PoR cobble wall band, PoR diagonal wall piece, four green PoR orcs with pink shields, the stock party; 2 stops, backups `...-backup-D5a`, `-D5c`; doc `docs/gfx-d5c-combat-palette.md`)
 
 OBSERVED: the green figures in R2-R4 are the PoR orc (CPIC1003), not stock monsters; stock monsters (root CPIC 425db34d) are the orange spearmen of R1 (no orc file, stock DUNGCOM); pack4/pack5 palette items byte-identical (only tile pixels differ); the swap moves tile bytes only. R4 (swap room + baseline orc + A4e root DUNGCOM): field dark grey 82.4% (PoR 58.9%), black 4.7% (PoR 11.6%): same colour family, proportions differ. Module build: `gfx_build_module.json` `combat.dungcom = {variant: swap, sets: [1..5]}`; `package` copies DUNG1001..1005 to `design-local/common/`; sets 2-5 same tiles (ASSUME, only set 1 observed). Not done: separate orc file from A4e root; whether orc colours come from CPIC1003's own palette item; compare CPIC1003 with A4e baseline 80e70be8; sets 2-5 in DOS. State: area-2 walls build restored, window PID 38596. Combat-art status: room, orc picture, event pictures, walls all PoR in DOS; still stock: party/portraits, items, title, sprites, other monsters' pictures (P3 built, not DOS-checked).
 
-### T15.19 - G-ART D5d: PoR title shown in DOS; portrait not drawn (2026-11-28, Haiku/NT agent; 94 tests re-run by me = 94 passed; I viewed `data\workrua-dos-shots\D5d
--v2-boot.png` (PoR title art: grey brick, yellow/white POOL OF RADIANCE letters, magenta FORGOTTEN REALMS, blue lower band, stock AD&D logo and credits drawn over it) and `02-boot-later.png` (first attempt, wrong palette layout, orange); 5 stops, backup `data\workrua-dos-backup-D5d`; doc `docs/gfx-d5d-title-portrait-dos.md`)
+### T15.19 - G-ART D5d: PoR title shown in DOS; portrait not drawn (2026-11-28, Haiku/NT agent; 94 tests re-run by me = 94 passed; I viewed `data\work\frua-dos-shots\D5d\12-v2-boot.png` (PoR title art: grey brick, yellow/white POOL OF RADIANCE letters, magenta FORGOTTEN REALMS, blue lower band, stock AD&D logo and credits drawn over it) and `02-boot-later.png` (first attempt, wrong palette layout, orange); 5 stops, backup `data\work\frua-dos-backup-D5d`; doc `docs/gfx-d5d-title-portrait-dos.md`)
 
 OBSERVED: replacing set 1 of the work copy's `DISK1\TITLE.TLB` with PoR block 2 changes the boot screen; first attempt with the window-32 palette layout showed stock orange, the corrected set-1 layout (entries 0-15 EGA identity) shows PoR colours (by eye, not pixel-measured). Stock TITLE.TLB = HLIB of 7 items (26-byte order table + six sub-libraries); sets 2-6 double as Training Hall portraits, so only set 1 is replaced. Portrait: HEAD over BODY composite (id 8 = man with a pen of event text 131; id 25 = HEAD2 over BODY1, cloaked woman of text 136; pairing by eye only) as `PICF1233.TLB`, reads back via gfx_pic_dos.verify, but did NOT draw in four DOS variants (record 2/18 -> 233; 235; both records 235); text fired, no picture; the orc PICF1235 drew with the same binding set in D1. Ruled out: id band, event record, palette bytes. Open: packed picture data; route difference (13,1 vs 14,1). Pictures use identity palette (no 0<->8 swap; not re-measured). A stray 't e s t enter' at the main menu opened the module editor once; exited with Esc, nothing saved, GEO010 hash checked. New: `tools/gfx_portrait_compose.py`, `tools/gfx_title_convert.py` (19 tests). State: restored, window PID 13484. Note: the title is root DISK1 (not a design file), so it belongs in the DOS hack package (P4), not in design-local art.
 
-### T15.20 - G-ART D5e: the PoR portrait draws in DOS; the D5d failure was a wrong event index (2026-11-28, Haiku/NT agent; 100 tests re-run by me = 100 passed; I viewed `data\workrua-dos-shots\D5e\V2-03-begin.png`: the PoR 'man with a pen' portrait (blond, teal shirt, dagger/pen) in the FRUA event frame with PoR's text 'YOU BURST INTO AN ELEGANTLY PANELLED ROOM. A SMALL MAN SITS HUNCHED OVER A TABLE...'; 3 stops, backup `data\workrua-dos-backup-D5e`; doc `docs/gfx-d5e-portrait-cause.md`)
+### T15.20 - G-ART D5e: the PoR portrait draws in DOS; the D5d failure was a wrong event index (2026-11-28, Haiku/NT agent; 100 tests re-run by me = 100 passed; I viewed `data\work\frua-dos-shots\D5e\V2-03-begin.png`: the PoR 'man with a pen' portrait (blond, teal shirt, dagger/pen) in the FRUA event frame with PoR's text 'YOU BURST INTO AN ELEGANTLY PANELLED ROOM. A SMALL MAN SITS HUNCHED OVER A TABLE...'; 3 stops, backup `data\work\frua-dos-backup-D5e`; doc `docs/gfx-d5e-portrait-cause.md`)
 
 Cause (MEAS): `bind_bytes` takes a 0-based ENCR index; D5d passed 2 and 18 (1-based records 3 and 19) while the walk fires 0-based event 17 (stored route `data/work/gfx-T15b/keys/routes.json` R_A3_orc_fight_only), so the walked combat had no binding and the message events were never reached; the composite file was never at fault (same HLIB wrapper, palette item, item header; decodes with an independent decoder to exactly PoR HEAD2 b8 over BODY3 b8; a second greedy encoder gives identical pixels). OBSERVED: V2 (index 3 -> id 233 + composite, start on its hook 12,9) draws the portrait with its text; V1 (index 17 -> 235) draws the same composite on the orc combat. Palette judged by eye only (identity). Not tested: woman id 25 / text 136. `tools/por_slice_route.py` does not replay the stored orc route on the walls build (refused at key 2): search-based routes are unreliable here. New: `tools/gfx_portrait_check.py` + 16 tests. State: restored, PID 9152. G-ART status in DOS: walls, backdrop sky, combat room tiles, combat monster picture (orc), event pictures incl. portrait, title (root) are PoR; still stock/unchecked: party portraits/icons (CBODY), item icons (FRUA has no slot), sprites, other monsters in DOS, sets 2-5.
+
+## PLAN Q (2026-11-28, Opus planning agent, then Haiku implementation)
+
+Full plan: `docs/gfx-plan-q.md` (14 tasks T-Q1 to T-Q14, six DOS runs Q-D1 to Q-D6 with a 5-stop cap each, decisions the user must make in its section 5). Hard rules are section 0 of that file and the PLAN P common rules. Planning changed no evidence. Log of the round:
+
+- Wave 1 (static, Haiku/NT, started 2026-11-28 Saturday, no DOS): T-Q1 area-7 residual; T-Q3 area-2 full-size hang (static); T-Q8 route replay for the walls build; T-Q10 G-ECL E1 verdict; T-Q11 data/work hygiene list (nothing deleted).
+- Not yet started: T-Q2, T-Q4, T-Q5, T-Q6, T-Q7 (static parts), then the DOS runs in the order of section 3 of the plan, one at a time.
+- Repair (2026-11-28): the T15.16-T15.20 entries had lost backslashes (form feed and bell characters in paths such as `workrua`, `shotsbnormal`). Fixed in this file.
+
+### T-Q / Q-D4b - area-2 full-size master DRAWS in a single-area design (2026-12-02, Haiku DOS agent; scored by the orchestrator)
+
+- The Q-D4 stop at 'RULE BOOK / WORD #' was wrong: that is Unlimited Adventures' own prompt and the GOG release accepts any word (user, 2026-12-02). Docs, plan section 0 and memory corrected.
+- Q-D4b: POR2B20.DSN + full-r0 8X8DC (sha12 29a6f3d5bb9d) reached the start view 15,4; turn redrew in < 2 s; a step facing E moved to 0,4 ('A SECRET DOOR!'). Score (MEAS): W 99.85 / 97.31, S 98.53 / 95.48 (scanned / fixed). Verdict DRAWS: the PORSLICE hang is slice-specific (gfx-q3 rank 1 or 2).
+- New finding (HYPOTHESIS, one run each side): a design's `SAVE\` folder with party files must exist BEFORE DOSBox-X starts; created after launch, Add Character showed no roster and the window froze (PID 33768, stopped). Tie-in: `por_frua_dos prepare` drops empty SAVE folders (T13.1 note).
+- Restore cmp-verified by the agent (diff -r identical to `frua-dos-backup-QD4b`); no window running. Stops 2 of 3. Doc `docs/gfx-q-d4b-run.md`.
+- Unblocked: T-Q13 (static) and then Q-D5.
+
+### Q-D2 - combat sets 2/5 and orc palette (2026-12-02, Haiku DOS agent; orc screen checked by the orchestrator)
+
+- Sets (MEAS, room box colour): set 2 0,170,0 (pred 0,171,0); set 5 195,178,162 (pred 195,179,163); set 1 control 40,85,211 (pred 43,87,211). Header byte 36 selects the combat room set in DOS: OBSERVED.
+- Orc with stock root DUNGCOM: stock colours, not red (screenshot `data/work/frua-dos-shots/Q-D2/39-E-orc-combat.png`). U5 CONFIRMED: default `nopatch` (decision log updated).
+- Stops 5 of 5 (one spent on a wrong control built from the D5e backup without marker files). Restore diff -r identical to `frua-dos-backup-Q-D2`; no window running. Doc `docs/gfx-q-d2-run.md`.
+- T-Q13 static done (masters area 1 `de53877ed4c1`, area 4 `bd5aa1fdec9b`, 0 problems; 31 tests re-run by orchestrator: pass). Q-D5 brief in `docs/gfx-q13-fullsize-1-4.md` section 5.
+
+### Q-D5 - full-size areas 1 and 4 DRAW (2026-12-02, Haiku DOS agent)
+
+- Area 1 (POR1B18, start 7,4 S seen on screen): 97.09/94.83 start, 96.28/93.40 turned E, 96.69/93.30 stepped to 8,4. Start frame shows no clear wall face (score-based).
+- Area 4 (POR4B21, start 11,8 S seen): 96.89/93.79, 99.07/93.54 turned E, 96.97/93.71 at 11,9.
+- Full-vs-cropped NOT decided: no cropped build scored at the same cells. Queued as Q-D5b (cropped builds at 7,4 S and 11,8 S, 2 windows).
+- Stops 2 of 4; restore diff -r identical to `frua-dos-backup-Q-D5`. Doc `docs/gfx-q-d5-run.md`.
+- Q-D1 route + brief done statically (`docs/gfx-q1d-route.md`; 14 tests). Portrait hook not walkable; orchestrator keeps the test-only start-on-hook (window W).
+
+### Q-D1 - portrait id 25 and two monsters (2026-12-02, Haiku DOS agent; both screens checked by eye by the orchestrator)
+
+- Window W (test-only start on the hook): the PoR old-woman portrait draws with text 136 at 3,5 (`data/work/frua-dos-shots/Q-D1/W-07-begin.png`). Colour match to PICF1234's own palette NOT measured.
+- Window M: the 23-key route reached the hook (readouts matched the brief at all 5 batches); intro 'HOBGOBLINS AND A TROLL BLOCK THE WAY.'; 2 hobgoblins + 1 troll draw (`M-12-combat.png`). Colours (MEAS): hobgoblins 170,109,97 + 113,36,146 (tan, purple); troll 146,134,117 + 69,117,8. The brief's HYPOTHESIS (cyan/light red; green) assumed the P3-patched root and is wrong for the stock root, same shift as the Q-D2 orc.
+- OPEN: do stock-root monster colours match PoR's own sprites? Needs a PoR combat capture of an orc/hobgoblin/troll (PoR save states; never the codeword) compared by pixel. Decides whether U5 = nopatch is right for appearance, not just for 'draws'.
+- Stops 2 of 3; restore diff -r identical to `frua-dos-backup-Q-D1`. Doc `docs/gfx-q-d1-run.md`.
+
+### Q-D5b - cropped vs full, areas 1 and 4 (2026-12-02, Haiku DOS agent)
+
+- Full minus cropped (scanned/fixed): area 1 +0.90/+0.90, +0.10/+0.08, 0/0; area 4 +0.27/+0.41, 0/0, +0.35/+0.46. Doc `docs/gfx-q-d5b-run.md`. Stops 2 of 3; restore diff -r identical to `frua-dos-backup-Q-D5b`.
+- U8 DECIDED (orchestrator): keep areas 1 and 4 cropped in the shipped config until the PORSLICE hang (full area-2 master hangs only in the multi-area design, Q-D4b) is explained; gain < 1 point. Decision log updated.
+- All round-Q DOS runs are done (Q-D4b, Q-D2, Q-D5, Q-D1, Q-D5b). Remaining: T-Q12 bookkeeping, then the full suite.
+
+### T16 - round Q bookkeeping (2026-12-02; drafted by the T-Q12 Haiku agent in `docs/gfx-q12-bookkeeping.md` section 2, applied by the orchestrator)
+
+Applied with it: the T15.19 heading split repaired (the file is `D5d
+-v2-boot.png`; the draft's `D5d-v2-boot.png` was wrong: an earlier shell write had turned `
+` into a newline); the d5 header line; curated rows for `gfx_q1_area7_diag`, `gfx_dungcom_dos_compare`, `gfx_dungcom_pack` in `tools/por_abnormal_consumers_audit.py`. The six index/overview tests: 98 passed, 1 skipped (orchestrator run).
+
+Existing orchestrator entries (OBSERVED in `docs/por-conversion-plan.md`): **do not duplicate**.
+- `### T-Q / Q-D4b` covers Q-D4b (`docs/gfx-q-d4b-run.md`) and mentions Q-D4 (`docs/gfx-q-d4-run.md`) only as a stop
+  that was wrong.
+- `### Q-D2` covers `docs/gfx-q-d2-run.md` (and the T-Q13 static line).
+- `### Q-D5` covers `docs/gfx-q-d5-run.md`.
+- `### Q-D1` covers Q-D1 (its doc is `docs/gfx-q-d1-run.md`; the entry does not name the file).
+- `### Q-D5b` covers `docs/gfx-q-d5b-run.md`.
+- PLAN Q wave-1 bullet covers T-Q1, T-Q3, T-Q8, T-Q10, T-Q11 (no `###` entry for any of them).
+- Not logged anywhere (OBSERVED): Q-D3 and Q-D6 (no run doc on disk); T-Q2 and T-Q4 to T-Q7 and T-Q9 static parts (the
+  plan log says "Not yet started", which is now out of date; no entry records their finish).
+
+The drafts below cover the tasks with no `###` entry: T-Q1 to T-Q11, T-Q13, T-Q14, the Q-D1 brief tool, and Q-D4.
+Test counts are copied from each doc (MEAS, from its own run); "not read" means this task did not open that part.
+
+**T16.1 - G-ART round Q, T-Q1: area-7 wall residual, static (2026-11-28 wave 1)**
+Files: `tools/gfx_q1_area7_diag.py`, `tests/test_gfx_q1_area7_diag.py` (9 passed, MEAS, its doc), `docs/gfx-q1-area7-residual.md`.
+Wall colour drawn as sky (index 11) in pane rows 44-47, same rows as the area-1 floor step (MEAS, that doc section 3).
+No candidate; next step is a per-call draw map (HYPOTHESIS cause 1). Window stops 0.
+
+**T16.2 - G-ART round Q, T-Q2: area-1 step, area-6 row 16, rows 44-47 band (static)**
+Files: `tools/gfx_q2_residuals.py`, `tests/test_gfx_q2_residuals.py`, `docs/gfx-q2-residuals.md`. Doc verdict (MEAS):
+one rule on the pixel set for area 1 and area 7; mechanism HYPOTHESIS. Test count: the doc gives 34 passed for the
+combined run with three files (its line 146); the single-file count was not read. Q-D3 / Q-D6 are gated on a candidate:
+not run, no run doc on disk.
+
+**T16.3 - G-ART round Q, T-Q3: area-2 full-size hang, static (2026-11-28)**
+Files: `tools/gfx_q3_hang_compare.py`, `tests/test_gfx_q3_hang_compare.py` (14 passed, 0 skipped, MEAS), `docs/gfx-q3-area2-hang.md`.
+The masters do not explain the hang (MEAS); the untested candidate was the single-area P11 design, tested by Q-D4b.
+
+**T16.4 - G-ART round Q, T-Q4: combat sets 2-5 and orc palette source, static (2026-11-28)**
+Files: `tools/gfx_q4_dungcom_set.py`, `tests/test_gfx_q4_dungcom_set.py` (12 passed, MEAS), `docs/gfx-q4-combat-sets.md`.
+Predictions for Q-D2 are in its section 3 (the Q-D2 result is in the orchestrator's Q-D2 entry; not repeated here).
+
+**T16.5 - G-ART round Q, T-Q5: party-icon CBODY, static study (2026-11-28)**
+Files: `tools/gfx_q5_cbody.py`, `tests/test_gfx_q5_cbody.py` (count not read), `docs/gfx-q5-cbody.md`. Proposes a
+128 -> 100 mapping only; no drop decided (decision U6, still open). No DOS probe run.
+
+**T16.6 - G-ART round Q, T-Q6: other monsters, two-monster variant, static (2026-11-28)**
+Files: `tools/gfx_q6_two_monster.py`, `tests/test_gfx_q6_two_monster.py` (18 passed, MEAS), `docs/gfx-q6-other-monsters.md`.
+Test-only variant built and read back. Used by Q-D1 (see the orchestrator's Q-D1 entry).
+
+**T16.7 - G-ART round Q, T-Q7: portrait id 25 on text 136, static (2026-11-28)**
+Files: `tools/gfx_q7_portrait25.py`, `tests/test_gfx_q7_portrait25.py` (13 passed, MEAS), `docs/gfx-q7-portrait-25.md`.
+Text 136 IS in the area-2 slice: event 0-based 8 on hook cell col 5, row 3 (MEAS, that doc line 32).
+
+**T16.8 - G-ART round Q, T-Q8: static replay of the stored orc route on the walls build (2026-11-28)**
+Files: `tools/gfx_q8_route_replay.py`, `tests/test_gfx_q8_route_replay.py` (19 passed, MEAS), `docs/gfx-q8-route-replay.md`.
+`tools/por_slice_route.py` and `tools/gfx_p11_dos_route.py` not edited. id 0 = open (MEAS).
+
+**T16.9 - G-ART round Q, T-Q9: root-pack dry run on a COPY (2026-11-28)**
+Files: `tools/gfx_q9_root_pack.py`, `tests/test_gfx_q9_root_pack.py` (15 passed, MEAS), `docs/gfx-q9-root-pack.md`.
+Builds both DUNGCOM variants, marks neither default. The U5 question was later answered by Q-D2 (orchestrator entry):
+nopatch.
+
+**T16.10 - G-ART round Q, T-Q10: G-ECL E1 verdict, static (2026-11-28)**
+Files: `tools/gfx_q10_ecl_e1.py`, `tests/test_gfx_q10_ecl_e1.py` (count not read), `docs/gfx-q10-ecl-e1-verdict.md`.
+Both verdicts recorded side by side: MET per print site (30), NOT MET per ECL block (3). Unit is decision U7 (open).
+
+**T16.11 - G-ART round Q, T-Q11: data/work hygiene list, static census (2026-11-28)**
+Files: `tools/gfx_q11_hygiene.py`, `tests/test_gfx_q11_hygiene.py` (10 passed, MEAS), `docs/gfx-q11-hygiene.md`.
+Nothing deleted (decision U3 open). Census taken while agents wrote to `data/work`; re-run before any pruning.
+
+**T16.12 - G-ART round Q, T-Q13: full-size areas 1 and 4, static masters and Q-D5 brief (2026-12-02)**
+Files: `tools/gfx_q13_fullsize.py`, `tests/test_gfx_q13_fullsize.py`, `docs/gfx-q13-fullsize-1-4.md`. Tests: 31 passed,
+0 skipped, 0 failed (MEAS, re-run by the orchestrator; the Q-D2 entry records the masters: area 1 `de53877ed4c1`,
+area 4 `bd5aa1fdec9b`). Q-D5 and Q-D5b results: orchestrator entries.
+
+**T16.13 - G-ART round Q, T-Q14: decision log (2026-11-30)**
+Files: `docs/gfx-q14-decision-log.md` (no tool, no test). Records U1-U7 with the evidence and the tasks blocked. U8
+(keep areas 1 and 4 cropped) is decided only in the orchestrator's Q-D5b entry; the decision log may not list it (not
+checked by this task).
+
+**T16.14 - G-ART round Q, Q-D4: area-2 single-area full-size candidate, first run (2026-11-28, INCONCLUSIVE)**
+Files: `docs/gfx-q-d4-run.md`. The run stopped at UA's own copy-protection screen before the start view (15,4 W);
+nothing scored. Corrected on 2026-12-02 (user): that prompt accepts any word, and the rerun is Q-D4b (orchestrator
+entry). Stop count: as the doc states (not re-read here).
+
+**T16.15 - G-ART round Q, Q-D1 brief: two-monster combat and woman text 136, static route (2026-12-02)**
+Files: `tools/gfx_q1d_route.py`, `tests/test_gfx_q1d_route.py` (14 passed, 10 synthetic + 4 real-data, MEAS),
+`docs/gfx-q1d-route.md`. The brief for the Q-D1 run. Note: the plan has no T-ID for this tool; the file is named here
+as it is on disk.
+
+### T16 full suite (2026-12-02, orchestrator, Windows host, no DOS run active)
+
+- Run 1 (`OPENUA_POR_INSTALL="G:/Games/Pool of Radiance"`, `OPENUA_FRUA_DOS="G:/Games/Unlimited Adventures"`): 68 failed, 8270 passed, 274 skipped, 57 errors (15-19 min). No round-Q (`gfx_q*`) or other gfx test failed.
+- Cause 1 (MEAS): the retail `por_*` tests need `OPENUA_POR_INSTALL` = the `POOLRAD` folder. Rerun of every failing `por_*` file with `.../Pool of Radiance/POOLRAD`: 948 passed, 3 failed.
+- Cause 2 (OBSERVED): those 3 need `data/work/por-live-memory-pid34644/ram-000000-100000.bin`, pruned 2026-11-19 (`docs/data-work-pruned-2026-11-19.md`). Pre-existing.
+- Cause 3 (OBSERVED): the 45 errors in `test_xmi2slb_c`, `test_uaconv`, `test_installer`, `test_artconv_c`, `test_instdisk` compile C with a host compiler; this Windows shell has no `gcc`/`cc` (FileNotFoundError on the compiler). Environment, pre-existing; run them under WSL.
+- Net: no failure attributable to round Q. Nothing committed.
